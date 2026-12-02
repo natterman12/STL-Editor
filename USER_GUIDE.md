@@ -426,8 +426,9 @@ any slicer with supports turned off.
 
 The settings are Support Fins' own: Auto or Full coverage placement, overhang angle, nozzle,
 tines (grip, horizontal for FDM or vertical pins for resin, layer height), support gap, bed
-pad, sway braces for tall parts, cutouts, wide-face coverage and plate-only. Hover the **?**
-for each one.
+pad, line anchors, sway braces for tall parts, cutouts, wide-face coverage and plate-only. Hover
+the **?** for each one. Auto lays long thin fins about 9 mm apart that follow each overhang;
+Wide-face coverage sets how far apart they are (left for fewer fins, right for more support).
 
 Supports stay editable. Clicking **Support Fins** (or **Draw Walls**) again on a part that
 already has them opens the same step to change it, rather than stacking a second set on top.

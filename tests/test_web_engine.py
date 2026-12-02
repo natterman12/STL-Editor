@@ -32,7 +32,9 @@ def _tree(base):
     for d, _, files in os.walk(base):
         for f in files:
             p = os.path.join(d, f)
-            out[os.path.relpath(p, base).replace(os.sep, "/")] = hashlib.md5(open(p, "rb").read()).hexdigest()
+            # line endings don't count: a Windows checkout can have CRLF on one side only
+            data = open(p, "rb").read().replace(b"\r\n", b"\n")
+            out[os.path.relpath(p, base).replace(os.sep, "/")] = hashlib.md5(data).hexdigest()
     return out
 
 
