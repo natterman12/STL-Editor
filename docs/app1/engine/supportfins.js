@@ -107,6 +107,17 @@ function soupOf(v, f) {
   return s;
 }
 
+/**
+ * A piece whose closed shells overlap (a wall and its foot, the segments of a curve) as one plain
+ * solid. Joined as it comes, the overlap counts twice and a later union can come out a little
+ * different each way it is done.
+ */
+function oneSolid(m) {
+  const parts = m.decompose();
+  if (parts.length < 2 || parts.some(c => c.volume() <= 0)) return m;
+  return Manifold.union(parts);
+}
+
 /** Fin triangles (seated frame) -> closed solids in our frame, one per piece. */
 function solidsOf(tris, offset, ranges) {
   const out = [], info = [];
@@ -123,7 +134,7 @@ function solidsOf(tris, offset, ranges) {
       // a piece made of several closed shells
       const parts = shells(w.v, w.f).map(s => manifoldFromArrays(s.v, s.f)).filter(Boolean);
       m = parts.length ? Manifold.union(parts) : null;
-    }
+    } else m = oneSolid(m);
     if (m && !m.isEmpty()) { out.push(m); info.push(where(v)); } else { skipped++; info.push(null); }
   }
   return { solids: out, skipped, info };

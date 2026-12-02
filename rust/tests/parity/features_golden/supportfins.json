@@ -6,7 +6,7 @@
     "name": "t_bracket",
     "solid": true,
     "stats": {
-     "area": 46630.45272467546,
+     "area": 45790.45149356208,
      "bbox_max": [
       52.0,
       40.0,
@@ -17,9 +17,9 @@
       0.0,
       0.0
      ],
-     "triangles": 6118,
-     "vertices": 3077,
-     "volume": 42479.98312060065,
+     "triangles": 7784,
+     "vertices": 3906,
+     "volume": 42422.38321901982,
      "watertight": true
     }
    }
@@ -45,7 +45,7 @@
     "name": "Box",
     "solid": true,
     "stats": {
-     "area": 7326.33119657632,
+     "area": 7179.688162970767,
      "bbox_max": [
       30.0,
       22.0,
@@ -56,9 +56,9 @@
       -2.0,
       0.0
      ],
-     "triangles": 1468,
-     "vertices": 736,
-     "volume": 11316.283705220892,
+     "triangles": 1600,
+     "vertices": 798,
+     "volume": 11302.372988553283,
      "watertight": true
     }
    }
@@ -89,7 +89,7 @@
     "name": "t_bracket",
     "solid": true,
     "stats": {
-     "area": 49938.78150098281,
+     "area": 47804.914895080525,
      "bbox_max": [
       52.0,
       40.0,
@@ -100,9 +100,9 @@
       0.0,
       0.0
      ],
-     "triangles": 7868,
-     "vertices": 3918,
-     "volume": 43609.31419054816,
+     "triangles": 9172,
+     "vertices": 4596,
+     "volume": 43783.86902969026,
      "watertight": true
     }
    }
@@ -128,7 +128,7 @@
     "name": "t_bracket",
     "solid": true,
     "stats": {
-     "area": 48752.67031815151,
+     "area": 47838.51577413568,
      "bbox_max": [
       52.0,
       40.0,
@@ -139,9 +139,9 @@
       0.0,
       0.0
      ],
-     "triangles": 6588,
-     "vertices": 3308,
-     "volume": 43454.78308490143,
+     "triangles": 8240,
+     "vertices": 4132,
+     "volume": 43404.38318818437,
      "watertight": true
     }
    }
@@ -216,7 +216,7 @@
     "name": "bridge_ring",
     "solid": true,
     "stats": {
-     "area": 6372.4798480938625,
+     "area": 6277.279846645469,
      "bbox_max": [
       50.0,
       10.0,
@@ -227,9 +227,9 @@
       0.0,
       0.0
      ],
-     "triangles": 648,
-     "vertices": 330,
-     "volume": 9972.312490195036,
+     "triangles": 780,
+     "vertices": 394,
+     "volume": 9954.687489494681,
      "watertight": true
     }
    }
@@ -255,7 +255,7 @@
     "name": "lipped_shelf",
     "solid": true,
     "stats": {
-     "area": 23715.65044014493,
+     "area": 22759.03387982778,
      "bbox_max": [
       60.0,
       42.0,
@@ -266,9 +266,9 @@
       0.0,
       0.0
      ],
-     "triangles": 10412,
-     "vertices": 5346,
-     "volume": 32434.71533713395,
+     "triangles": 8738,
+     "vertices": 4379,
+     "volume": 32326.56696775839,
      "watertight": true
     }
    }
@@ -316,7 +316,7 @@
     "name": "t_bracket supports",
     "solid": true,
     "stats": {
-     "area": 36390.45272467546,
+     "area": 35550.451493562075,
      "bbox_max": [
       52.0,
       40.0,
@@ -327,9 +327,9 @@
       0.0,
       0.0
      ],
-     "triangles": 6090,
-     "vertices": 3061,
-     "volume": 10479.98312060064,
+     "triangles": 7756,
+     "vertices": 3890,
+     "volume": 10422.38321901982,
      "watertight": true
     }
    }
@@ -377,7 +377,7 @@
     "name": "t_bracket supports",
     "solid": true,
     "stats": {
-     "area": 4626.959837474824,
+     "area": 4530.239882001878,
      "bbox_max": [
       19.0,
       40.0,
@@ -388,9 +388,9 @@
       0.0,
       0.0
      ],
-     "triangles": 812,
-     "vertices": 410,
-     "volume": 1339.1988475799724,
+     "triangles": 972,
+     "vertices": 488,
+     "volume": 1324.7988607406812,
      "watertight": true
     }
    },
@@ -399,7 +399,7 @@
     "name": "t_bracket supports",
     "solid": true,
     "stats": {
-     "area": 4626.959914913178,
+     "area": 4530.239959440232,
      "bbox_max": [
       16.666667938232422,
       40.0,
@@ -410,9 +410,9 @@
       0.0,
       0.0
      ],
-     "triangles": 812,
-     "vertices": 410,
-     "volume": 1339.1988704681582,
+     "triangles": 972,
+     "vertices": 488,
+     "volume": 1324.7988836288637,
      "watertight": true
     }
    },
@@ -421,7 +421,7 @@
     "name": "t_bracket supports",
     "solid": true,
     "stats": {
-     "area": 4626.959931316375,
+     "area": 4530.239898405075,
      "bbox_max": [
       10.333333015441895,
       40.0,
@@ -432,9 +432,9 @@
       0.0,
       0.0
      ],
-     "triangles": 812,
-     "vertices": 410,
-     "volume": 1339.200724410998,
+     "triangles": 972,
+     "vertices": 488,
+     "volume": 1324.8007146835193,
      "watertight": true
     }
    },
@@ -443,7 +443,7 @@
     "name": "t_bracket supports",
     "solid": true,
     "stats": {
-     "area": 4626.959666194918,
+     "area": 4530.2397881603265,
      "bbox_max": [
       4.0,
       40.0,
@@ -454,9 +454,9 @@
       0.0,
       0.0
      ],
-     "triangles": 812,
-     "vertices": 410,
-     "volume": 1339.1969478607643,
+     "triangles": 972,
+     "vertices": 488,
+     "volume": 1324.796983909655,
      "watertight": true
     }
    },
@@ -465,7 +465,7 @@
     "name": "t_bracket supports",
     "solid": true,
     "stats": {
-     "area": 4626.959666194918,
+     "area": 4530.2397881603265,
      "bbox_max": [
       52.0,
       40.0,
@@ -476,9 +476,9 @@
       0.0,
       0.0
      ],
-     "triangles": 812,
-     "vertices": 410,
-     "volume": 1339.1969478607643,
+     "triangles": 972,
+     "vertices": 488,
+     "volume": 1324.7969839096463,
      "watertight": true
     }
    },
@@ -487,7 +487,7 @@
     "name": "t_bracket supports",
     "solid": true,
     "stats": {
-     "area": 4626.9593564415,
+     "area": 4530.239478406908,
      "bbox_max": [
       45.666664123535156,
       40.0,
@@ -498,9 +498,9 @@
       0.0,
       0.0
      ],
-     "triangles": 812,
-     "vertices": 410,
-     "volume": 1339.1968563080252,
+     "triangles": 972,
+     "vertices": 488,
+     "volume": 1324.7968923569126,
      "watertight": true
     }
    },
@@ -509,7 +509,7 @@
     "name": "t_bracket supports",
     "solid": true,
     "stats": {
-     "area": 4626.959666194918,
+     "area": 4530.2397881603265,
      "bbox_max": [
       39.33333206176758,
       40.0,
@@ -520,9 +520,9 @@
       0.0,
       0.0
      ],
-     "triangles": 812,
-     "vertices": 410,
-     "volume": 1339.1969478607643,
+     "triangles": 972,
+     "vertices": 488,
+     "volume": 1324.7969839096434,
      "watertight": true
     }
    },
@@ -531,7 +531,7 @@
     "name": "t_bracket supports",
     "solid": true,
     "stats": {
-     "area": 4626.959666194918,
+     "area": 4530.2397881603265,
      "bbox_max": [
       37.0,
       40.0,
@@ -542,9 +542,9 @@
       0.0,
       0.0
      ],
-     "triangles": 812,
-     "vertices": 410,
-     "volume": 1339.1969478607643,
+     "triangles": 972,
+     "vertices": 488,
+     "volume": 1324.796983909656,
      "watertight": true
     }
    }
@@ -592,7 +592,7 @@
     "name": "open_box supports",
     "solid": true,
     "stats": {
-     "area": 1385.9079049913043,
+     "area": 1226.102199776697,
      "bbox_max": [
       15.23254680633545,
       24.0,
@@ -603,9 +603,9 @@
       -6.222221374511719,
       -4.088320732116699
      ],
-     "triangles": 16784,
-     "vertices": 8388,
-     "volume": 286.8735632445508,
+     "triangles": 15646,
+     "vertices": 7825,
+     "volume": 267.54237225857656,
      "watertight": true
     }
    }
@@ -636,7 +636,7 @@
     "name": "t_bracket",
     "solid": true,
     "stats": {
-     "area": 46630.45272467546,
+     "area": 45790.45149356208,
      "bbox_max": [
       52.0,
       40.0,
@@ -647,9 +647,9 @@
       0.0,
       0.0
      ],
-     "triangles": 6118,
-     "vertices": 3077,
-     "volume": 42479.98312060065,
+     "triangles": 7784,
+     "vertices": 3906,
+     "volume": 42422.38321901982,
      "watertight": true
     }
    }
@@ -675,7 +675,7 @@
     "name": "t_bracket",
     "solid": true,
     "stats": {
-     "area": 46630.45272467546,
+     "area": 45790.45149356208,
      "bbox_max": [
       52.0,
       40.0,
@@ -686,9 +686,9 @@
       0.0,
       0.0
      ],
-     "triangles": 6118,
-     "vertices": 3077,
-     "volume": 42479.98312060065,
+     "triangles": 7784,
+     "vertices": 3906,
+     "volume": 42422.38321901982,
      "watertight": true
     }
    }
