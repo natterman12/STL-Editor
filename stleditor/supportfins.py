@@ -219,6 +219,17 @@ def match_removed(pieces, removed):
     return gone, missing
 
 
+def _one_solid(m):
+    """A piece whose closed shells overlap (a wall and its foot, the segments of a curve) as one
+    plain solid. Joined as it comes, the overlap counts twice and a later union can come out a
+    little different each way it is done."""
+    import manifold3d as m3
+    parts = m.decompose()
+    if len(parts) < 2 or any(c.volume() <= 0 for c in parts):
+        return m
+    return m3.Manifold.batch_boolean(parts, m3.OpType.Add)
+
+
 def _solids(tri, offset, ranges, info=None):
     """Fin triangles (seated frame) -> one closed solid per piece, in the part's frame."""
     import trimesh
@@ -241,6 +252,8 @@ def _solids(tri, offset, ranges, info=None):
             if parts:
                 import manifold3d as m3
                 m = m3.Manifold.batch_boolean(parts, m3.OpType.Add)
+        elif m is not None:
+            m = _one_solid(m)
         if m is not None and not m.is_empty():
             out.append(m)
             if info is not None:

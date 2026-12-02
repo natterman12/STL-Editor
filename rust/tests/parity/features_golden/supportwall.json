@@ -82,7 +82,7 @@
     "name": "t_bracket",
     "solid": true,
     "stats": {
-     "area": 12634.730924224934,
+     "area": 12569.530923223576,
      "bbox_max": [
       50.0,
       40.0,
@@ -93,9 +93,9 @@
       0.0,
       0.0
      ],
-     "triangles": 440,
-     "vertices": 226,
-     "volume": 33061.99996471405,
+     "triangles": 520,
+     "vertices": 264,
+     "volume": 33049.99996423721,
      "watertight": true
     }
    }
@@ -109,7 +109,7 @@
    {
     "error": null,
     "id": "f2",
-    "info": "Support Fins 1.0.13: wall 20.0 mm long, 49.8 mm tall, 0 tines",
+    "info": "Support Fins 1.0.14: wall 20.0 mm long, 49.8 mm tall, 0 tines",
     "warning": null
    }
   ]
@@ -121,7 +121,7 @@
     "name": "t_bracket",
     "solid": true,
     "stats": {
-     "area": 17317.992776203395,
+     "area": 17123.592773247005,
      "bbox_max": [
       50.0,
       40.0,
@@ -132,9 +132,9 @@
       0.0,
       0.0
      ],
-     "triangles": 1252,
-     "vertices": 636,
-     "volume": 35185.99989414215,
+     "triangles": 1492,
+     "vertices": 752,
+     "volume": 35149.99989271164,
      "watertight": true
     }
    }
@@ -148,7 +148,7 @@
    {
     "error": null,
     "id": "f2",
-    "info": "Support Fins 1.0.13: 2 walls, 60.0 mm in all, 0 tines",
+    "info": "Support Fins 1.0.14: 2 walls, 60.0 mm in all, 0 tines",
     "warning": null
    }
   ]

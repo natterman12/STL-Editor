@@ -188,6 +188,17 @@ fn shells(v: &[f64], f: &[u32]) -> Vec<(Vec<f64>, Vec<u32>)> {
         .collect()
 }
 
+/// A piece whose closed shells overlap (a wall and its foot, the segments of a curve) as one
+/// plain solid. Joined as it comes, the overlap counts twice and a later union can come out a
+/// little different each way it is done.
+fn one_solid(m: Solid) -> Solid {
+    let parts = m.decompose_in_kernel_order();
+    if parts.len() < 2 || parts.iter().any(|c| c.volume() <= 0.0) {
+        return m;
+    }
+    Solid::union_all(&parts)
+}
+
 /// `_solids`: fin triangles (seated frame) -> one closed solid per piece, in the part's frame.
 /// `info` collects, per piece, where it is (`None` for one that didn't close).
 pub fn solids(
@@ -223,6 +234,8 @@ pub fn solids(
             if !parts.is_empty() {
                 m = Some(Solid::union_all(&parts));
             }
+        } else {
+            m = m.map(one_solid);
         }
         match m.filter(|m| !m.is_empty()) {
             Some(m) => {
