@@ -3,13 +3,15 @@
   "model": "bridge_ring.stl",
   "options": {},
   "over": 2,
-  "pieces": 3,
-  "report": "3 walls, 0 tines",
+  "pieces": 1,
+  "report": "1 wall, 0 tines",
   "small": 0,
   "stats": {
    "anchorsSkipped": 0,
-   "braces": 3,
-   "finTriangles": 636,
+   "braces": 1,
+   "counterbores": 0,
+   "counterboresModelled": 0,
+   "finTriangles": 612,
    "floating": 0,
    "floatingDrop": 0,
    "fullBare": 0,
@@ -28,7 +30,7 @@
    "tines": 0,
    "unserved": 0
   },
-  "triangles_sha256": "3642bdedc5ce7d46de47d90f615f32202847a5cf21bdb0afc0f30e9bd0d4ef7b"
+  "triangles_sha256": "1059de229076d950fbb89ebd0f33cd738a3f52f64ca4cfd6f11eb7171cc303db"
  },
  "bridge_ring_dense_tines": {
   "model": "bridge_ring.stl",
@@ -37,13 +39,15 @@
    "tineDir": "vertical"
   },
   "over": 2,
-  "pieces": 3,
-  "report": "3 walls, 15 pins",
+  "pieces": 1,
+  "report": "1 wall, 15 pins",
   "small": 0,
   "stats": {
    "anchorsSkipped": 0,
-   "braces": 3,
-   "finTriangles": 1164,
+   "braces": 1,
+   "counterbores": 0,
+   "counterboresModelled": 0,
+   "finTriangles": 1128,
    "floating": 0,
    "floatingDrop": 0,
    "fullBare": 0,
@@ -62,7 +66,7 @@
    "tines": 15,
    "unserved": 0
   },
-  "triangles_sha256": "0be6e8ad840b4bf0b6c72b5091536197f8c7e9750899d1b09cf8ed7a37b25d1b"
+  "triangles_sha256": "54418001612d7a4883e4d147d5ec6faa55e05d83a83e948451018d21a018c211"
  },
  "bridge_ring_full": {
   "model": "bridge_ring.stl",
@@ -76,6 +80,8 @@
   "stats": {
    "anchorsSkipped": 0,
    "braces": 3,
+   "counterbores": 0,
+   "counterboresModelled": 0,
    "finTriangles": 636,
    "floating": 0,
    "floatingDrop": 0,
@@ -101,13 +107,15 @@
   "model": "lipped_shelf.stl",
   "options": {},
   "over": 4,
-  "pieces": 6,
-  "report": "6 walls, 0 tines",
+  "pieces": 8,
+  "report": "8 walls, 0 tines",
   "small": 0,
   "stats": {
    "anchorsSkipped": 0,
-   "braces": 6,
-   "finTriangles": 7272,
+   "braces": 8,
+   "counterbores": 0,
+   "counterboresModelled": 0,
+   "finTriangles": 7296,
    "floating": 0,
    "floatingDrop": 0,
    "fullBare": 0,
@@ -126,7 +134,7 @@
    "tines": 0,
    "unserved": 0
   },
-  "triangles_sha256": "a4055e6bf1b0dbd3dba6b971c4760df065b9262c1a4f25be2502cd35b02147d3"
+  "triangles_sha256": "43120abb9955837722c51bd9d19682e58e4f7595061a187edc3cc76245732142"
  },
  "lipped_shelf_dense_tines": {
   "model": "lipped_shelf.stl",
@@ -135,13 +143,15 @@
    "tineDir": "vertical"
   },
   "over": 4,
-  "pieces": 6,
-  "report": "6 walls, 180 pins",
+  "pieces": 7,
+  "report": "7 walls, 180 pins",
   "small": 0,
   "stats": {
    "anchorsSkipped": 0,
-   "braces": 6,
-   "finTriangles": 13536,
+   "braces": 7,
+   "counterbores": 0,
+   "counterboresModelled": 0,
+   "finTriangles": 13560,
    "floating": 0,
    "floatingDrop": 0,
    "fullBare": 0,
@@ -160,7 +170,7 @@
    "tines": 180,
    "unserved": 0
   },
-  "triangles_sha256": "b669c816aa6052f73bf6a732eac38e3e6c0f4b2300947f8b428508b4107692ab"
+  "triangles_sha256": "ca3facdc16e84cd2a87ea2bea1fd7e39cb1c5ddc1abcf5b567c1c01e19070f90"
  },
  "lipped_shelf_full": {
   "model": "lipped_shelf.stl",
@@ -174,6 +184,8 @@
   "stats": {
    "anchorsSkipped": 0,
    "braces": 6,
+   "counterbores": 0,
+   "counterboresModelled": 0,
    "finTriangles": 7272,
    "floating": 0,
    "floatingDrop": 0,
@@ -205,7 +217,9 @@
   "stats": {
    "anchorsSkipped": 0,
    "braces": 8,
-   "finTriangles": 3296,
+   "counterbores": 0,
+   "counterboresModelled": 0,
+   "finTriangles": 6496,
    "floating": 0,
    "floatingDrop": 0,
    "fullBare": 0,
@@ -224,7 +238,7 @@
    "tines": 0,
    "unserved": 0
   },
-  "triangles_sha256": "a6ad8287cbf61faaae55dc3789e0bd496fe2d49631382386434ac0f574b9a114"
+  "triangles_sha256": "23a6ffb131e1e49a37a7b8c22535da92c6864a817e0a6340fee962ee24361d9b"
  },
  "t_bracket_dense_tines": {
   "model": "t_bracket.stl",
@@ -234,12 +248,14 @@
   },
   "over": 4,
   "pieces": 8,
-  "report": "8 walls, 80 pins",
+  "report": "8 walls, 160 pins",
   "small": 0,
   "stats": {
    "anchorsSkipped": 0,
    "braces": 8,
-   "finTriangles": 6112,
+   "counterbores": 0,
+   "counterboresModelled": 0,
+   "finTriangles": 12128,
    "floating": 0,
    "floatingDrop": 0,
    "fullBare": 0,
@@ -255,10 +271,10 @@
    "swaySkipped": 0,
    "swayTines": 0,
    "swayTriangles": 0,
-   "tines": 80,
+   "tines": 160,
    "unserved": 0
   },
-  "triangles_sha256": "62408cead4da3a99c31be8809ecf6229809719280219d8ac570462772af149fa"
+  "triangles_sha256": "d457f55bfd55ba678d9a4508878824c186b4bf34ca084b66fc01d61dbc50d546"
  },
  "t_bracket_full": {
   "model": "t_bracket.stl",
@@ -272,6 +288,8 @@
   "stats": {
    "anchorsSkipped": 0,
    "braces": 14,
+   "counterbores": 0,
+   "counterboresModelled": 0,
    "finTriangles": 5888,
    "floating": 0,
    "floatingDrop": 0,

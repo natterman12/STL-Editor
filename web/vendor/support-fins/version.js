@@ -1,17 +1,17 @@
 // written by packaging/update_support_fins.py
 export default {
  "name": "Support Fins",
- "tag": "v1.0.13",
- "version": "1.0.13",
- "commit": "e8ed006b75a24cc84615f9626fadbda202b7182e",
+ "tag": "v1.0.14",
+ "version": "1.0.14",
+ "commit": "4384bc7759bf8c8c21ac720de05c6e5599754d5e",
  "source": "https://github.com/gittrahan/support-fins",
  "api": 1,
- "built": "2026-11-28T15:18:28Z",
+ "built": "2026-12-02T04:45:50Z",
  "sha256": {
-  "engine.esm.js": "f732bd8e286ac85f9261cfd7827c2e678b93fa3764a374cb74fbd76776291032",
-  "engine.iife.js": "4287adb785beba1a3cee8a22f4d7a742021e54c4a47c2f535664a8ffe13a54ef"
+  "engine.esm.js": "aa635c4e8047ab506d0c72360ef43655b3ccb9b34b1ab694847f61d1ab5996f7",
+  "engine.iife.js": "660fc7654e8187943c4097082114ca03c49c1511cc2ce97f2bfaac662a9277db"
  },
- "options": 22,
+ "options": 23,
  "extras": [
   "drawWallThrough",
   "drawWallThroughB64",

@@ -6,20 +6,20 @@
     "name": "t_bracket",
     "solid": true,
     "stats": {
-     "area": 29397.847674880344,
+     "area": 46630.45272467546,
      "bbox_max": [
-      50.0,
-      42.400001525878906,
+      52.0,
+      40.0,
       58.0
      ],
      "bbox_min": [
+      -2.0,
       0.0,
-      -2.3999996185302734,
       0.0
      ],
-     "triangles": 3324,
-     "vertices": 1696,
-     "volume": 40495.999980926514,
+     "triangles": 6118,
+     "vertices": 3077,
+     "volume": 42479.98312060065,
      "watertight": true
     }
    }
@@ -33,7 +33,7 @@
    {
     "error": null,
     "id": "f2",
-    "info": "Support Fins 1.0.13: 8 walls, 0 tines",
+    "info": "Support Fins 1.0.14: 8 walls, 0 tines",
     "warning": null
    }
   ]
@@ -45,20 +45,20 @@
     "name": "Box",
     "solid": true,
     "stats": {
-     "area": 7808.562367997423,
+     "area": 7326.33119657632,
      "bbox_max": [
       30.0,
-      22.399999618530273,
+      22.0,
       35.0
      ],
      "bbox_min": [
       0.0,
-      -2.3999996185302734,
+      -2.0,
       0.0
      ],
-     "triangles": 1662,
-     "vertices": 845,
-     "volume": 11983.213168264234,
+     "triangles": 1468,
+     "vertices": 736,
+     "volume": 11316.283705220892,
      "watertight": true
     }
    }
@@ -77,7 +77,7 @@
    {
     "error": null,
     "id": "f3",
-    "info": "Support Fins 1.0.13: 3 walls, 0 tines (1 drawn by hand)",
+    "info": "Support Fins 1.0.14: 4 walls, 0 tines (1 drawn by hand)",
     "warning": null
    }
   ]
@@ -89,20 +89,20 @@
     "name": "t_bracket",
     "solid": true,
     "stats": {
-     "area": 32727.48187606571,
+     "area": 49938.78150098281,
      "bbox_max": [
-      50.0,
-      42.400001525878906,
+      52.0,
+      40.0,
       58.0
      ],
      "bbox_min": [
       -2.9946765899658203,
-      -2.3999996185302734,
+      0.0,
       0.0
      ],
-     "triangles": 4308,
-     "vertices": 2174,
-     "volume": 42006.239073840894,
+     "triangles": 7868,
+     "vertices": 3918,
+     "volume": 43609.31419054816,
      "watertight": true
     }
    }
@@ -116,7 +116,7 @@
    {
     "error": null,
     "id": "f2",
-    "info": "Support Fins 1.0.13: 8 walls, 0 tines (1 drawn by hand)",
+    "info": "Support Fins 1.0.14: 8 walls, 0 tines (1 drawn by hand)",
     "warning": null
    }
   ]
@@ -128,20 +128,20 @@
     "name": "t_bracket",
     "solid": true,
     "stats": {
-     "area": 31209.05890557021,
+     "area": 48752.67031815151,
      "bbox_max": [
-      50.0,
-      42.400001525878906,
+      52.0,
+      40.0,
       58.0
      ],
      "bbox_min": [
+      -2.0,
       0.0,
-      -2.3999996185302734,
       0.0
      ],
-     "triangles": 3890,
-     "vertices": 1961,
-     "volume": 41401.83447870874,
+     "triangles": 6588,
+     "vertices": 3308,
+     "volume": 43454.78308490143,
      "watertight": true
     }
    }
@@ -155,7 +155,7 @@
    {
     "error": null,
     "id": "f2",
-    "info": "Support Fins 1.0.13: 8 walls, 0 tines (1 drawn by hand)",
+    "info": "Support Fins 1.0.14: 8 walls, 0 tines (1 drawn by hand)",
     "warning": null
    }
   ]
@@ -204,7 +204,7 @@
    {
     "error": null,
     "id": "f2",
-    "info": "Support Fins 1.0.13: 0 walls, 0 tines",
+    "info": "Support Fins 1.0.14: 0 walls, 0 tines",
     "warning": "\"holed_block\" has no overhangs in this position. Rotate it to the way you want to print it, then add fins."
    }
   ]
@@ -216,7 +216,7 @@
     "name": "bridge_ring",
     "solid": true,
     "stats": {
-     "area": 6551.39640045819,
+     "area": 6372.4798480938625,
      "bbox_max": [
       50.0,
       10.0,
@@ -227,9 +227,9 @@
       0.0,
       0.0
      ],
-     "triangles": 672,
-     "vertices": 350,
-     "volume": 9992.99996137619,
+     "triangles": 648,
+     "vertices": 330,
+     "volume": 9972.312490195036,
      "watertight": true
     }
    }
@@ -243,7 +243,7 @@
    {
     "error": null,
     "id": "f2",
-    "info": "Support Fins 1.0.13: 3 walls, 0 tines",
+    "info": "Support Fins 1.0.14: 1 wall, 0 tines",
     "warning": null
    }
   ]
@@ -282,7 +282,7 @@
    {
     "error": null,
     "id": "f2",
-    "info": "Support Fins 1.0.13: 6 walls, 0 tines",
+    "info": "Support Fins 1.0.14: 6 walls, 0 tines",
     "warning": null
    }
   ]
@@ -316,20 +316,20 @@
     "name": "t_bracket supports",
     "solid": true,
     "stats": {
-     "area": 19157.847674880344,
+     "area": 36390.45272467546,
      "bbox_max": [
-      50.0,
-      42.400001525878906,
+      52.0,
+      40.0,
       49.79999923706055
      ],
      "bbox_min": [
+      -2.0,
       0.0,
-      -2.3999996185302734,
       0.0
      ],
-     "triangles": 3296,
-     "vertices": 1680,
-     "volume": 8495.999980926514,
+     "triangles": 6090,
+     "vertices": 3061,
+     "volume": 10479.98312060064,
      "watertight": true
     }
    }
@@ -343,7 +343,7 @@
    {
     "error": null,
     "id": "f2",
-    "info": "Support Fins 1.0.13: 8 walls, 0 tines",
+    "info": "Support Fins 1.0.14: 8 walls, 0 tines",
     "warning": null
    }
   ]
@@ -377,20 +377,20 @@
     "name": "t_bracket supports",
     "solid": true,
     "stats": {
-     "area": 2394.7309601912875,
+     "area": 4626.959837474824,
      "bbox_max": [
-      20.0,
-      3.6000003814697266,
+      19.0,
+      40.0,
       49.79999923706055
      ],
      "bbox_min": [
+      13.0,
       0.0,
-      -2.3999996185302734,
       0.0
      ],
-     "triangles": 412,
-     "vertices": 210,
-     "volume": 1061.9999933242798,
+     "triangles": 812,
+     "vertices": 410,
+     "volume": 1339.1988475799724,
      "watertight": true
     }
    },
@@ -399,20 +399,20 @@
     "name": "t_bracket supports",
     "solid": true,
     "stats": {
-     "area": 2394.730920899906,
+     "area": 4626.959914913178,
      "bbox_max": [
-      20.0,
-      16.53333282470703,
+      16.666667938232422,
+      40.0,
       49.79999923706055
      ],
      "bbox_min": [
+      10.666666984558105,
       0.0,
-      10.533333778381348,
       0.0
      ],
-     "triangles": 412,
-     "vertices": 210,
-     "volume": 1061.9999818801878,
+     "triangles": 812,
+     "vertices": 410,
+     "volume": 1339.1988704681582,
      "watertight": true
     }
    },
@@ -421,20 +421,20 @@
     "name": "t_bracket supports",
     "solid": true,
     "stats": {
-     "area": 2394.7309601912875,
+     "area": 4626.959931316375,
      "bbox_max": [
-      20.0,
-      29.46666717529297,
+      10.333333015441895,
+      40.0,
       49.79999923706055
      ],
      "bbox_min": [
+      4.333333969116211,
       0.0,
-      23.46666717529297,
       0.0
      ],
-     "triangles": 412,
-     "vertices": 210,
-     "volume": 1061.9999933242798,
+     "triangles": 812,
+     "vertices": 410,
+     "volume": 1339.200724410998,
      "watertight": true
     }
    },
@@ -443,20 +443,20 @@
     "name": "t_bracket supports",
     "solid": true,
     "stats": {
-     "area": 2394.73099615769,
+     "area": 4626.959666194918,
      "bbox_max": [
-      20.0,
-      42.400001525878906,
+      4.0,
+      40.0,
       49.79999923706055
      ],
      "bbox_min": [
+      -2.0,
       0.0,
-      36.400001525878906,
       0.0
      ],
-     "triangles": 412,
-     "vertices": 210,
-     "volume": 1062.0000219345093,
+     "triangles": 812,
+     "vertices": 410,
+     "volume": 1339.1969478607643,
      "watertight": true
     }
    },
@@ -465,20 +465,20 @@
     "name": "t_bracket supports",
     "solid": true,
     "stats": {
-     "area": 2394.7309601912875,
+     "area": 4626.959666194918,
      "bbox_max": [
-      50.0,
-      3.6000003814697266,
+      52.0,
+      40.0,
       49.79999923706055
      ],
      "bbox_min": [
-      30.0,
-      -2.3999996185302734,
+      46.0,
+      0.0,
       0.0
      ],
-     "triangles": 412,
-     "vertices": 210,
-     "volume": 1061.9999933242796,
+     "triangles": 812,
+     "vertices": 410,
+     "volume": 1339.1969478607643,
      "watertight": true
     }
    },
@@ -487,20 +487,20 @@
     "name": "t_bracket supports",
     "solid": true,
     "stats": {
-     "area": 2394.730920899906,
+     "area": 4626.9593564415,
      "bbox_max": [
-      50.0,
-      16.53333282470703,
+      45.666664123535156,
+      40.0,
       49.79999923706055
      ],
      "bbox_min": [
-      30.0,
-      10.533333778381348,
+      39.66666793823242,
+      0.0,
       0.0
      ],
-     "triangles": 412,
-     "vertices": 210,
-     "volume": 1061.9999818801878,
+     "triangles": 812,
+     "vertices": 410,
+     "volume": 1339.1968563080252,
      "watertight": true
     }
    },
@@ -509,20 +509,20 @@
     "name": "t_bracket supports",
     "solid": true,
     "stats": {
-     "area": 2394.7309601912875,
+     "area": 4626.959666194918,
      "bbox_max": [
-      50.0,
-      29.46666717529297,
+      39.33333206176758,
+      40.0,
       49.79999923706055
      ],
      "bbox_min": [
-      30.0,
-      23.46666717529297,
+      33.33333206176758,
+      0.0,
       0.0
      ],
-     "triangles": 412,
-     "vertices": 210,
-     "volume": 1061.9999933242798,
+     "triangles": 812,
+     "vertices": 410,
+     "volume": 1339.1969478607643,
      "watertight": true
     }
    },
@@ -531,20 +531,20 @@
     "name": "t_bracket supports",
     "solid": true,
     "stats": {
-     "area": 2394.73099615769,
+     "area": 4626.959666194918,
      "bbox_max": [
-      50.0,
-      42.400001525878906,
+      37.0,
+      40.0,
       49.79999923706055
      ],
      "bbox_min": [
-      30.0,
-      36.400001525878906,
+      31.0,
+      0.0,
       0.0
      ],
-     "triangles": 412,
-     "vertices": 210,
-     "volume": 1062.0000219345093,
+     "triangles": 812,
+     "vertices": 410,
+     "volume": 1339.1969478607643,
      "watertight": true
     }
    }
@@ -558,7 +558,7 @@
    {
     "error": null,
     "id": "f2",
-    "info": "Support Fins 1.0.13: 8 walls, 0 tines",
+    "info": "Support Fins 1.0.14: 8 walls, 0 tines",
     "warning": null
    }
   ]
@@ -592,20 +592,20 @@
     "name": "open_box supports",
     "solid": true,
     "stats": {
-     "area": 1374.621526033301,
+     "area": 1385.9079049913043,
      "bbox_max": [
       15.23254680633545,
       24.0,
-      8.567431449890137
+      8.493322372436523
      ],
      "bbox_min": [
-      -4.088320255279541,
+      -4.000000476837158,
       -6.222221374511719,
       -4.088320732116699
      ],
-     "triangles": 16212,
-     "vertices": 8134,
-     "volume": 385.4810353121722,
+     "triangles": 16784,
+     "vertices": 8388,
+     "volume": 286.8735632445508,
      "watertight": true
     }
    }
@@ -624,7 +624,7 @@
    {
     "error": null,
     "id": "f3",
-    "info": "Support Fins 1.0.13: 3 walls, 12 tines",
+    "info": "Support Fins 1.0.14: 3 walls, 9 tines",
     "warning": "\"open_box\" isn't a watertight solid, so the supports were added as a separate body."
    }
   ]
@@ -636,20 +636,20 @@
     "name": "t_bracket",
     "solid": true,
     "stats": {
-     "area": 27003.116753980437,
+     "area": 46630.45272467546,
      "bbox_max": [
-      50.0,
-      42.400001525878906,
+      52.0,
+      40.0,
       58.0
      ],
      "bbox_min": [
+      -2.0,
       0.0,
-      -2.3999996185302734,
       0.0
      ],
-     "triangles": 2912,
-     "vertices": 1486,
-     "volume": 39433.99999904633,
+     "triangles": 6118,
+     "vertices": 3077,
+     "volume": 42479.98312060065,
      "watertight": true
     }
    }
@@ -663,8 +663,8 @@
    {
     "error": null,
     "id": "f2",
-    "info": "Support Fins 1.0.13: 8 walls, 0 tines (1 removed)",
-    "warning": null
+    "info": "Support Fins 1.0.14: 8 walls, 0 tines",
+    "warning": "1 fin(s) you removed aren't there any more in this build, so nothing was removed for them."
    }
   ]
  },
@@ -675,20 +675,20 @@
     "name": "t_bracket",
     "solid": true,
     "stats": {
-     "area": 29397.847674880344,
+     "area": 46630.45272467546,
      "bbox_max": [
-      50.0,
-      42.400001525878906,
+      52.0,
+      40.0,
       58.0
      ],
      "bbox_min": [
+      -2.0,
       0.0,
-      -2.3999996185302734,
       0.0
      ],
-     "triangles": 3324,
-     "vertices": 1696,
-     "volume": 40495.999980926514,
+     "triangles": 6118,
+     "vertices": 3077,
+     "volume": 42479.98312060065,
      "watertight": true
     }
    }
@@ -702,7 +702,7 @@
    {
     "error": null,
     "id": "f2",
-    "info": "Support Fins 1.0.13: 8 walls, 0 tines",
+    "info": "Support Fins 1.0.14: 8 walls, 0 tines",
     "warning": "1 fin(s) you removed aren't there any more in this build, so nothing was removed for them."
    }
   ]
