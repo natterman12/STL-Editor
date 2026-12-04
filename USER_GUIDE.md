@@ -70,7 +70,8 @@ orbiting turns around the middle of your parts.
 - **Clicked points are small dots** that stay the same size on screen, so they don't cover the
   spot when you zoom in.
 - **Planes show when you need one.** While a tool waits for you to pick a plane, the three
-  origin planes appear, and go away again afterwards.
+  origin planes appear, and go away again afterwards. They reach a little past your part on
+  every side, so there is always some plane to click next to it.
 - **More options.** Tool panels put the settings you use most at the top; the rest are folded
   under *More options*.
 
@@ -300,7 +301,7 @@ doesn't cross itself. The profile starts at the path's first point and turns to 
 path, so draw it around the path's start. Sharp bends are mitred, so the corners stay square.
 Version 1 limits: no holes in the profiles, no guide curves, no closed paths (a ring or a loop).
 
-**Modify**: Resize Hole (click the wall of any round hole or pin, even in a downloaded STL: it's measured, then type a new diameter, pick a common size like *M3 heat-set insert* or *6 mm magnet*, or fill the hole), Offset Body (grow or shrink a whole part by a set distance, e.g. 0.2 mm for a tighter or looser fit), Hole (simple, counterbore, countersink, nut trap; click several points; presets for
+**Modify**: Resize Hole (click the wall of any round hole or pin, even in a downloaded STL: it's measured, then type a new diameter, pick a common size like *M3 heat-set insert* or *6 mm magnet*, or fill the hole. **(2.0)** Click several holes to change them in one step, and click one again to take it off the list. Tick **All of this size** to add every other hole on the part that measures the same as one you clicked. Set **Change** to **Loosen or tighten** to make every picked hole wider by the same amount, whatever its size: 0.2 mm is a common fix when holes print too tight, and a minus number tightens them), Offset Body (grow or shrink a whole part by a set distance, e.g. 0.2 mm for a tighter or looser fit), Hole (simple, counterbore, countersink, nut trap; click several points; presets for
 heat-set inserts (M1.6–M5 and #2-56–1/4"-20), screw clearance (M1.6–M8 and #2–3/8"),
 socket-head counterbores, hex nut traps, holes for self-tapping screws (M1.6–M5) and magnet
 pockets, metric and inch, with a print tolerance), Push/Pull (drag a flat face out or in), Combine (join /

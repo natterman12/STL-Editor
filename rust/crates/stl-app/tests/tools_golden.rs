@@ -969,6 +969,73 @@ fn split_distance_is_the_one_difference() {
     assert_eq!(from.get("offset"), Some(&json!(0)));
 }
 
+/// Resize Hole's panel (2.0): one hole changed the 1.x way is saved the 1.x way, so older copies
+/// open it; several holes, "all of this size" and a clearance are saved as `points`; a 1.x
+/// step opens with its one hole in the list.
+#[test]
+fn resize_hole_panel() {
+    let (bodies, planes, sketches, features, selection) = fixture_data();
+    let ctx = fixture_ctx(&bodies, &planes, &sketches, &features, &selection);
+    let def = tool("resizehole").unwrap();
+    let keys: Vec<&str> = def.fields.iter().map(|f| f.key).collect();
+    assert_eq!(keys, ["face", "all_same", "mode", "size", "diameter", "clearance"]);
+    let shown = |v: &Values| -> Vec<&str> {
+        def.fields
+            .iter()
+            .filter(|f| f.show.is_none_or(|s| s(v)))
+            .map(|f| f.key)
+            .collect()
+    };
+    let mut v = (def.defaults)(&ctx);
+    assert_eq!(shown(&v), ["face", "all_same", "mode", "size", "diameter"]);
+    let item = |d: f64| json!({"label": format!("Hole Ø{d} mm × 10 mm deep"), "d": d, "kind": "hole"});
+    // one hole, a new diameter: exactly what 1.x saved
+    v.insert("body".into(), json!("body_a"));
+    v.insert("face".into(), json!({"items": [item(4.0)]}));
+    v.insert("points".into(), json!([[1.0, 2.0, 3.0]]));
+    v.insert("measured".into(), json!(4.0));
+    v.insert("kind".into(), json!("hole"));
+    v.insert("diameter".into(), json!(4.4));
+    assert_eq!(
+        (def.to_params)(&v, &ctx),
+        json!({"body": "body_a", "point": [1.0, 2.0, 3.0], "diameter": 4.4, "mode": "resize", "measured": 4.0, "kind": "hole"})
+    );
+    // two holes loosened by 0.2
+    v.insert("face".into(), json!({"items": [item(4.0), item(6.0)]}));
+    v.insert("points".into(), json!([[1.0, 2.0, 3.0], [9.0, 2.0, 3.0]]));
+    v.insert("mode".into(), json!("clearance"));
+    assert_eq!(shown(&v), ["face", "all_same", "mode", "clearance"]);
+    let p = (def.to_params)(&v, &ctx);
+    assert_eq!(p["points"], json!([[1.0, 2.0, 3.0], [9.0, 2.0, 3.0]]));
+    assert_eq!(p["clearance"], json!(0.2));
+    assert_eq!(p["mode"], json!("clearance"));
+    assert!(p.get("point").is_none() && p.get("diameter").is_none() && p.get("all_same").is_none());
+    // opened again: both chips are back
+    let back = (def.from_params)(p);
+    assert_eq!(back["face"]["items"], json!([item(4.0), item(6.0)]));
+    assert_eq!(back["points"], json!([[1.0, 2.0, 3.0], [9.0, 2.0, 3.0]]));
+    assert_eq!(back["clearance"], json!(0.2));
+    // one hole and every other of its size
+    v.insert("face".into(), json!({"items": [item(4.0)]}));
+    v.insert("points".into(), json!([[1.0, 2.0, 3.0]]));
+    v.insert("mode".into(), json!("resize"));
+    v.insert("all_same".into(), json!(true));
+    let p = (def.to_params)(&v, &ctx);
+    assert_eq!(p["points"], json!([[1.0, 2.0, 3.0]]));
+    assert_eq!(p["all_same"], json!(true));
+    // fill hides the sizes
+    v.insert("mode".into(), json!("fill"));
+    assert_eq!(shown(&v), ["face", "all_same", "mode"]);
+    // a 1.x step
+    let old = (def.from_params)(
+        json!({"body": "body_a", "point": [1.0, 2.0, 3.0], "diameter": 5, "mode": "resize", "measured": 4.0, "kind": "pin"}),
+    );
+    assert_eq!(old["points"], json!([[1.0, 2.0, 3.0]]));
+    assert_eq!(old["face"]["items"][0]["label"], json!("Pin Ø4.00"));
+    assert_eq!(old["all_same"], json!(false));
+    assert!(old.get("point").is_none());
+}
+
 #[test]
 fn tools_golden_all_41() {
     let (bodies, planes, sketches, features, selection) = fixture_data();
@@ -982,6 +1049,11 @@ fn tools_golden_all_41() {
     assert_eq!(registry.len(), 41, "tools() should expose 41 tools");
     let mut failed = 0usize;
     for key in TOOL_KEYS {
+        if *key == "resizehole" {
+            // 2.0 (Nathan 2026-12-04): Resize Hole takes several holes, "all of this size" and a
+            // clearance, so its panel is no longer 1.x's; checked in `resize_hole_panel`
+            continue;
+        }
         let golden_path = parity_dir().join(format!("{key}.json"));
         let golden_text = fs::read_to_string(&golden_path).unwrap_or_else(|_| panic!("missing golden {golden_path:?}"));
         let golden: Value = serde_json::from_str(&golden_text).unwrap();

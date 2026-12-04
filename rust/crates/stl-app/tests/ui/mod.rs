@@ -26,6 +26,7 @@ mod open_recent;
 mod panel_layout;
 mod primitive_panel;
 mod recover;
+mod resize_holes;
 mod section_view;
 mod sf11;
 mod sf9;

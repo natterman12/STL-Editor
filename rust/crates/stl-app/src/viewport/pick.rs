@@ -30,7 +30,8 @@ pub enum Hit {
 
 impl Viewport {
     /// `pick(ev, { bodies, planes })`. Hidden bodies are skipped. Planes are tested only when
-    /// they are shown. A body just behind a transparent plane wins, within `extent * 0.002`.
+    /// they are shown. A body just behind a transparent plane wins, within `extent * 0.002`; a
+    /// body always wins over an origin plane.
     pub fn pick(&self, pos: Pos2, bodies: bool, planes: bool) -> Option<Hit> {
         let (origin, dir) = self.ray(pos);
         if camera::dot(dir, dir) == 0.0 {
@@ -50,11 +51,13 @@ impl Viewport {
         match (body, plane) {
             (None, None) => None,
             (Some(b), None) => Some(b.into_hit()),
-            (None, Some((id, _, point))) => Some(Hit::Plane { id, point }),
-            (Some(b), Some((id, pt, point))) => {
+            (None, Some((id, _, point, _))) => Some(Hit::Plane { id, point }),
+            (Some(b), Some((id, pt, point, base))) => {
                 // viewer.js: prefer the body when it is the first hit, or when a plane is only
-                // a hair in front (planes are transparent).
-                if b.t - pt < self.extent() * 0.002 {
+                // a hair in front (planes are transparent). An origin plane reaches past the
+                // parts and passes through them, so its edge is often in front of a face: the
+                // part under the pointer wins, and the plane is clicked beside the part.
+                if base || b.t - pt < self.extent() * 0.002 {
                     Some(b.into_hit())
                 } else {
                     Some(Hit::Plane { id, point })
@@ -166,7 +169,9 @@ impl Viewport {
         best
     }
 
-    fn nearest_plane(&self, origin: V3, dir: V3, section: Option<[f64; 4]>) -> Option<(String, f64, V3)> {
+    /// The nearest shown plane under the ray: its id, distance and point, and whether it is one
+    /// of the origin planes.
+    fn nearest_plane(&self, origin: V3, dir: V3, section: Option<[f64; 4]>) -> Option<(String, f64, V3, bool)> {
         let shown = self.shown_planes();
         // shown_planes lists base planes first. viewer.js tests construction planes first, then
         // the base planes, and a stable distance sort keeps the earlier one when t ties.
@@ -175,7 +180,7 @@ impl Viewport {
         } else {
             0
         };
-        let mut best: Option<(String, f64, V3)> = None;
+        let mut best: Option<(String, f64, V3, bool)> = None;
         for i in (base_n..shown.len()).chain(0..base_n) {
             let (id, frame, size) = &shown[i];
             let Some(t) = ray_quad(origin, dir, *frame, *size) else {
@@ -185,8 +190,8 @@ impl Viewport {
             if !keeps(section, point) {
                 continue;
             }
-            if best.as_ref().is_none_or(|(_, bt, _)| t < *bt) {
-                best = Some((id.clone(), t, point));
+            if best.as_ref().is_none_or(|(_, bt, _, _)| t < *bt) {
+                best = Some((id.clone(), t, point, i < base_n));
             }
         }
         best

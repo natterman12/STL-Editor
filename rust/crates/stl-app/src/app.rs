@@ -1542,6 +1542,15 @@ impl StlApp {
                 msg = Some(format!("{info}. {m}"));
             }
         }
+        // Resize Hole on several holes says how many it changed and their sizes
+        if key == "resizehole"
+            && msg.is_none()
+            && let Some(m) = result
+                .get("info")
+                .and_then(|i| crate::tools::fields::cylface::summary(i, self.shell.inch))
+        {
+            msg = Some(m);
+        }
         if let Some(t) = self.tool.as_mut() {
             // a preview with nothing to say leaves the warning of the click that asked for it
             let keep = msg.is_none() && t.keep_msg_until.is_some_and(|k| seq <= k);

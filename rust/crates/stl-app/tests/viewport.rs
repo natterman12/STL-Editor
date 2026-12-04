@@ -518,15 +518,11 @@ fn new_body_box_comes_from_the_worker() {
     );
 }
 
-/// The origin planes are one square each from the origin into + x/y/z, a quarter of the part's
-/// longest side (at least 10 mm, 25 mm with no part), as SolidCraft draws them (Nathan, 2026-11-16).
+/// With no part the origin planes are 25 mm squares from the origin into + x/y/z. With parts
+/// they cover the parts and reach past them on every side, so they can be clicked beside a part
+/// that sits on the origin (Nathan, 2026-12-04).
 #[test]
-fn origin_planes_scale_to_the_part() {
-    assert_eq!(scene::origin_plane_side(None), 25.0);
-    assert_eq!(scene::origin_plane_side(Some(20.0)), 10.0);
-    assert_eq!(scene::origin_plane_side(Some(101.0)), 25.25);
-    assert_eq!(scene::origin_plane_side(Some(400.0)), 100.0);
-
+fn origin_planes_reach_past_the_part() {
     let mut vp = Viewport::new();
     vp.set_view_size(800.0, 600.0);
     vp.set_base_planes_visible(true);
@@ -545,10 +541,30 @@ fn origin_planes_scale_to_the_part() {
             ("YZ".to_string(), [0.0, 12.5, 12.5], 25.0)
         ]
     );
+    // a 100 x 40 x 20 part with a corner on the origin: the margin is a fifth of 100
+    let part = Some(([0.0, 0.0, 0.0], [100.0, 40.0, 20.0]));
+    let xy = scene::BASE_FRAMES[0].1;
+    let (sq, side) = scene::origin_plane_square(&xy, part);
+    assert_eq!((sq[0], side), ([50.0, 20.0, 0.0], 140.0));
+    // a small part gets at least 5 mm of plane around it
+    let (_, side) = scene::origin_plane_square(&xy, Some(([-5.0, -5.0, 0.0], [5.0, 5.0, 10.0])));
+    assert_eq!(side, 20.0);
+    // a part away from the origin: the plane still reaches the origin
+    let (sq, side) = scene::origin_plane_square(&xy, Some(([100.0, 100.0, 0.0], [120.0, 120.0, 20.0])));
+    assert_eq!((sq[0], side), ([60.0, 60.0, 0.0], 130.0));
+
     vp.sync_bodies(&[cube(1)]);
     vp.flush();
-    // the 20 mm cube: 10 mm squares from the origin
-    assert_eq!(base(&vp)[0], ("XY".to_string(), [5.0, 5.0, 0.0], 10.0));
+    // every plane sticks out past the cube on all four sides
+    let bx = vp.shown_planes();
+    for (id, f, s) in bx.iter().take(3) {
+        assert!(*s >= 30.0, "{id} is {s} across");
+        let h = s / 2.0;
+        for (u, v) in [(-h, -h), (h, h)] {
+            let c = [0, 1, 2].map(|k| f[0][k] + f[1][k] * u + f[2][k] * v);
+            assert!(c.iter().any(|x| x.abs() > 12.0), "{id} corner {c:?} is inside the cube");
+        }
+    }
 }
 
 #[test]

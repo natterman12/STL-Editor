@@ -632,12 +632,27 @@ fn pick_cylface() {
     assert_eq!(v["diameter"], json!(10.0));
     assert_eq!(v["size"], json!("custom"));
     assert_eq!(v["body"], json!("b1"));
-    assert_eq!(v["face"]["label"], json!("Pin Ø10 mm × 20 mm deep"));
+    assert_eq!(v["face"]["items"][0]["label"], json!("Pin Ø10 mm × 20 mm deep"));
+    assert_eq!(v["points"], json!([[5.0, 0.0, 10.0]]));
     assert_eq!(
         out.message,
-        Some((Level::Info, "Measured pin Ø10 mm. Type the new diameter.".to_owned()))
+        Some((
+            Level::Info,
+            "Measured pin Ø10 mm. Type the new diameter, or click more holes.".to_owned()
+        ))
     );
     assert!(!out.highlight.unwrap().1.is_empty());
+    // the field stays open for more holes (2.0); the same pin clicked again comes off the list
+    assert!(!out.advance);
+    let out = cylface::feed_pick(&f, &mut v, &hit_body(0, [0., 5., 4.], [0., 1., 0.]), &sc.ctx());
+    assert!(out.changed);
+    assert_eq!(v["face"], Value::Null);
+    assert_eq!(v["points"], json!([]));
+    assert_eq!(
+        out.message,
+        Some((Level::Info, "Took that pin off the list.".to_owned()))
+    );
+    assert!(out.highlight.is_none() && out.clear_face);
     // a diameter the user already typed stays
     let mut v = Values::new();
     v.insert("_sized".into(), json!(true));
@@ -649,12 +664,12 @@ fn pick_cylface() {
     let mut c = sc.ctx();
     c.inch = true;
     let out = cylface::feed_pick(&f, &mut v, &hit_body(0, [5., 0., 10.], [1., 0., 0.]), &c);
-    assert_eq!(v["face"]["label"], json!("Pin Ø0.3937 in × 0.7874 in deep"));
+    assert_eq!(v["face"]["items"][0]["label"], json!("Pin Ø0.3937 in × 0.7874 in deep"));
     assert_eq!(
         out.message,
         Some((
             Level::Info,
-            "Measured pin Ø0.3937 in. Type the new diameter.".to_owned()
+            "Measured pin Ø0.3937 in. Type the new diameter, or click more holes.".to_owned()
         ))
     );
     assert_eq!(v["measured"], json!(10.0));

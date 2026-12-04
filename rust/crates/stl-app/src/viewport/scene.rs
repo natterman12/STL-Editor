@@ -427,26 +427,39 @@ pub const BASE_FRAMES: [(&str, Frame, u32); 3] = [
     ),
 ];
 
-/// The origin planes' side in mm: a quarter of the parts' longest side, at least 10 mm; 25 mm with
-/// no part (Nathan, 2026-11-16: "scale to the size of the part", as SolidCraft does).
-pub fn origin_plane_side(longest: Option<f64>) -> f64 {
-    match longest {
-        Some(l) if l.is_finite() && l > 0.0 => (l / 4.0).max(10.0),
-        _ => 25.0,
-    }
+/// The origin planes' side in mm with no part on screen.
+pub const ORIGIN_PLANE_SIDE: f64 = 25.0;
+
+/// How far an origin plane reaches past the parts: a fifth of their longest side, at least 5 mm.
+pub fn origin_plane_margin(min: V3, max: V3) -> f64 {
+    let longest = (0..3).map(|i| max[i] - min[i]).fold(0.0, f64::max);
+    (longest * 0.2).max(5.0)
 }
 
-/// An origin plane drawn as one square from the origin into its + directions: the frame moved by
-/// half the side along its x and y, so [`plane_mesh`] (which centres the square) covers 0..side.
-pub fn origin_plane_quad(frame: &Frame, side: f64) -> Frame {
+/// Where an origin plane is drawn and picked: a square (its centre as a frame, and its side).
+/// With no part it runs from the origin into the plane's + directions. With parts it covers
+/// them and the origin and reaches a margin past them on every side, so there is always some of
+/// the plane to click beside a part that sits on the origin (Nathan, 2026-12-04: planes a
+/// quarter of the part's size were hidden inside it).
+pub fn origin_plane_square(frame: &Frame, parts: Option<(V3, V3)>) -> (Frame, f64) {
     let [o, x, y, n] = *frame;
-    let h = side / 2.0;
-    [
-        camera::add(o, camera::add(camera::scale(x, h), camera::scale(y, h))),
-        x,
-        y,
-        n,
-    ]
+    let at = |u: f64, v: f64| camera::add(o, camera::add(camera::scale(x, u), camera::scale(y, v)));
+    let Some((min, max)) = parts.filter(|(a, b)| (0..3).all(|i| a[i].is_finite() && b[i].is_finite() && b[i] >= a[i]))
+    else {
+        let h = ORIGIN_PLANE_SIDE / 2.0;
+        return ([at(h, h), x, y, n], ORIGIN_PLANE_SIDE);
+    };
+    // the parts' box and the origin, seen along the plane's own x and y
+    let (mut u, mut v) = ([0.0_f64, 0.0_f64], [0.0_f64, 0.0_f64]);
+    for k in 0..8 {
+        let c = [0, 1, 2].map(|i| if k >> i & 1 == 0 { min[i] } else { max[i] });
+        let d = camera::sub(c, o);
+        let (cu, cv) = (camera::dot(d, x), camera::dot(d, y));
+        u = [u[0].min(cu), u[1].max(cu)];
+        v = [v[0].min(cv), v[1].max(cv)];
+    }
+    let half = ((u[1] - u[0]) / 2.0).max((v[1] - v[0]) / 2.0) + origin_plane_margin(min, max);
+    ([at((u[0] + u[1]) / 2.0, (v[0] + v[1]) / 2.0), x, y, n], 2.0 * half)
 }
 
 /// `_planeMesh`: a `size` square on the frame (fill at `fill_alpha`, border at 0.7), as

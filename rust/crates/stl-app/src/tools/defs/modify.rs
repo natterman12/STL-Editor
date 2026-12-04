@@ -978,24 +978,58 @@ pub fn fittest() -> ToolDef {
 }
 
 fn show_resize_size(v: &Values) -> bool {
-    get_str(v, "mode") != Some("fill")
+    !matches!(get_str(v, "mode"), Some("fill" | "clearance"))
+}
+
+fn show_resize_clearance(v: &Values) -> bool {
+    get_str(v, "mode") == Some("clearance")
 }
 
 fn defaults_resizehole(_: &Ctx) -> Values {
     values(&[
         ("face", Value::Null),
         ("body", Value::Null),
-        ("point", Value::Null),
+        ("points", json!([])),
+        ("all_same", json!(false)),
         ("mode", json!("resize")),
         ("size", json!("custom")),
         ("diameter", json!(5)),
+        ("clearance", json!(0.2)),
     ])
 }
 
+/// One hole changed the 1.x way is saved the 1.x way (`point`), so older copies open it;
+/// several holes, "all of this size" and a clearance are saved as `points`.
 fn to_params_resizehole(v: &Values, _: &Ctx) -> Value {
     let mut m = Map::new();
-    for k in ["body", "point", "diameter", "mode", "measured", "kind"] {
+    let pts = v.get("points").and_then(Value::as_array).cloned().unwrap_or_default();
+    let mode = get_str(v, "mode").unwrap_or("resize");
+    let all_same = v.get("all_same").is_some_and(js_truthy);
+    put_opt(&mut m, "body", v.get("body"));
+    if pts.len() == 1 && !all_same && mode != "clearance" {
+        m.insert("point".into(), pts[0].clone());
+    } else if !pts.is_empty() {
+        m.insert("points".into(), Value::Array(pts));
+    } else {
+        put_opt(&mut m, "point", v.get("point"));
+    }
+    if mode == "clearance" {
+        put_opt(&mut m, "clearance", v.get("clearance"));
+    } else {
+        put_opt(&mut m, "diameter", v.get("diameter"));
+    }
+    put_opt(&mut m, "mode", v.get("mode"));
+    if all_same {
+        m.insert("all_same".into(), json!(true));
+    }
+    for k in ["measured", "kind"] {
         put_opt(&mut m, k, v.get(k));
+    }
+    // what the chips say when the step is opened again
+    if let Some(items) = v.get("face").and_then(|f| f.get("items")).and_then(Value::as_array)
+        && items.len() > 1
+    {
+        m.insert("picked".into(), Value::Array(items.clone()));
     }
     Value::Object(m)
 }
@@ -1007,24 +1041,38 @@ fn from_params_resizehole(p: Value) -> Values {
             out.insert(k.clone(), v.clone());
         }
     }
-    let point = out.get("point").cloned();
-    let measured = out.get("measured");
-    let kind = out.get("kind");
-    let face = if point.as_ref().is_some_and(js_truthy) {
-        let label = measured.filter(|m| js_truthy(m)).map(|m| {
-            let prefix = if kind.and_then(Value::as_str) == Some("pin") {
-                "Pin"
-            } else {
-                "Hole"
-            };
-            format!("{prefix} Ø{}", js_to_fixed(js_to_number(m), 2))
-        });
-        json!({
-            "label": label.unwrap_or_else(|| "Picked".into())
-        })
-    } else {
-        Value::Null
+    let pts: Vec<Value> = match out.get("points").and_then(Value::as_array) {
+        Some(a) if !a.is_empty() => a.clone(),
+        _ => out.get("point").filter(|p| js_truthy(p)).cloned().into_iter().collect(),
     };
+    let mut items: Vec<Value> = out.get("picked").and_then(Value::as_array).cloned().unwrap_or_default();
+    if items.len() != pts.len() {
+        let measured = out.get("measured").filter(|m| js_truthy(m));
+        let pin = out.get("kind").and_then(Value::as_str) == Some("pin");
+        let prefix = if pin { "Pin" } else { "Hole" };
+        items = pts
+            .iter()
+            .enumerate()
+            .map(|(i, _)| {
+                let label = match measured {
+                    Some(m) if i == 0 => format!("{prefix} Ø{}", js_to_fixed(js_to_number(m), 2)),
+                    _ => "Picked".to_owned(),
+                };
+                json!({"label": label, "d": if i == 0 { measured.cloned() } else { None }, "kind": if pin { "pin" } else { "hole" }})
+            })
+            .collect();
+    }
+    let face = if items.is_empty() {
+        Value::Null
+    } else {
+        json!({ "items": items })
+    };
+    out.remove("point");
+    out.remove("picked");
+    out.insert("points".into(), Value::Array(pts));
+    out.entry("all_same").or_insert(json!(false));
+    out.entry("clearance").or_insert(json!(0.2));
+    out.entry("diameter").or_insert(json!(5));
     out.insert("size".into(), json!("custom"));
     out.insert("face".into(), face);
     out
@@ -1050,16 +1098,30 @@ pub fn resizehole() -> ToolDef {
         fields: vec![
             Field {
                 key: "face",
-                label: "Hole or pin",
+                label: "Holes or pins",
                 kind: FieldKind::CylFace,
-                help: None,
+                help: Some("Click each hole you want to change. Click one again to take it off the list."),
+                placeholder: None,
+                show: None,
+            },
+            Field {
+                key: "all_same",
+                label: "All of this size",
+                kind: FieldKind::Bool,
+                help: Some(
+                    "Also changes every other round hole on the part that measures the same as one you clicked (within 0.05 mm).",
+                ),
                 placeholder: None,
                 show: None,
             },
             Field {
                 key: "mode",
                 label: "Change",
-                kind: super::fields::opts(&[("resize", "New diameter"), ("fill", "Fill the hole")]),
+                kind: super::fields::opts(&[
+                    ("resize", "New diameter"),
+                    ("clearance", "Loosen or tighten"),
+                    ("fill", "Fill the hole"),
+                ]),
                 help: None,
                 placeholder: None,
                 show: None,
@@ -1107,9 +1169,19 @@ pub fn resizehole() -> ToolDef {
                 placeholder: None,
                 show: Some(show_resize_size),
             },
+            Field {
+                key: "clearance",
+                label: "Loosen by",
+                kind: FieldKind::Number { unit: Some("mm") },
+                help: Some(
+                    "Each hole gets this much wider, whatever its size (a pin gets this much thinner). A minus number tightens the fit. 0.2 mm is a common fix when holes print too tight.",
+                ),
+                placeholder: None,
+                show: Some(show_resize_clearance),
+            },
         ],
         hint: Some(
-            "Click the inside wall of a round hole (or the side of a pin). It is measured, then type the diameter you need",
+            "Click the inside wall of a round hole (or the side of a pin). It is measured, then type the diameter you need. Click more holes to change several at once",
         ),
         extra: None,
         flags: ToolFlags::default(),
