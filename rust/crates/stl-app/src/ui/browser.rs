@@ -86,6 +86,8 @@ pub struct BrowserView<'a> {
     pub origin_visible: bool,
     pub planes: &'a [PlaneView],
     pub sketches: &'a [SketchView],
+    /// The sketch or plane that is selected (the app's selected step), drawn as a selected row.
+    pub selected_step: Option<&'a str>,
     /// Listed under the Parameters folder, always expanded (1.x `renderTree`).
     pub params: &'a [ParamView],
 }
@@ -315,6 +317,58 @@ fn body_row(
     }
 }
 
+/// A sketch or plane row: the eye, the name and a tag. The whole row is the click target, and a
+/// selected row is painted like a selected body's. Returns the clicks on the row.
+#[allow(clippy::too_many_arguments)]
+fn step_row(
+    ui: &mut Ui,
+    ctx: &Context,
+    tokens: &Tokens,
+    width: f32,
+    selected: bool,
+    what: &str,
+    id: &str,
+    name: &str,
+    hidden: bool,
+    tag: Option<&str>,
+    commands: &mut Vec<Command>,
+) -> RowPick {
+    let (row, eye) = egui::Frame::new()
+        .fill(if selected { tokens.sel } else { Color32::TRANSPARENT })
+        .show(ui, |ui| {
+            ui.set_width(width);
+            let hz = ui.horizontal(|ui| {
+                ui.set_min_width(width);
+                ui.add_space(8.0 + 14.0 * 2.0);
+                let eye = eye_btn(
+                    ui,
+                    ctx,
+                    tokens,
+                    &format!("browser_eye_{what}_{id}"),
+                    hidden,
+                    &format!("Show {name}"),
+                    &format!("Hide {name}"),
+                );
+                if eye.clicked() {
+                    commands.push(Command::BodyProps {
+                        id: id.to_owned(),
+                        name: None,
+                        color: None,
+                        hidden: Some(!hidden),
+                    });
+                }
+                ui.label(RichText::new(name).color(if selected { tokens.sel_text } else { tokens.text }));
+                if let Some(tag) = tag {
+                    row_tag(ui, tag, tokens.muted, false);
+                }
+                eye.rect
+            });
+            (hz.response.rect, hz.inner)
+        })
+        .inner;
+    row_pick(ui, row, &[eye])
+}
+
 /// Draw the browser panel; append commands and `UiEvent`s to the vectors.
 pub fn show(
     ui: &mut Ui,
@@ -398,29 +452,17 @@ pub fn show(
                 ui.label(bold("Planes", tokens.label, 12.0));
             });
             for p in planes {
-                ui.horizontal(|ui| {
-                    ui.add_space(8.0 + 14.0 * 2.0);
-                    let hidden = !p.visible;
-                    if eye_btn(
-                        ui,
-                        ctx,
-                        tokens,
-                        &format!("browser_eye_plane_{}", p.id),
-                        hidden,
-                        &format!("Show {}", p.name),
-                        &format!("Hide {}", p.name),
-                    )
-                    .clicked()
-                    {
-                        commands.push(Command::BodyProps {
-                            id: p.id.clone(),
-                            name: None,
-                            color: None,
-                            hidden: Some(!hidden),
-                        });
-                    }
-                    ui.label(RichText::new(&p.name).color(tokens.text));
-                });
+                let selected = view.selected_step == Some(p.id.as_str());
+                let pick = step_row(
+                    ui, ctx, tokens, row_w, selected, "plane", &p.id, &p.name, !p.visible, None, commands,
+                );
+                if pick.secondary {
+                    events.push(UiEvent::StepMenu(p.id.clone(), pick.at.unwrap_or_default()));
+                } else if pick.double {
+                    events.push(UiEvent::EditFeature(p.id.clone()));
+                } else if pick.click {
+                    events.push(UiEvent::SelectFeature(p.id.clone()));
+                }
             }
         }
 
@@ -466,33 +508,25 @@ pub fn show(
             for s in sketches {
                 // the whole row is the click target (spec 2.12): a click selects the sketch and
                 // highlights it in the viewport, a double-click edits it; the eye keeps its own click
-                let row = ui.horizontal(|ui| {
-                    ui.set_min_width(row_w);
-                    ui.add_space(8.0 + 14.0 * 2.0);
-                    let eye = eye_btn(
-                        ui,
-                        ctx,
-                        tokens,
-                        &format!("browser_eye_sketch_{}", s.id),
-                        s.hidden,
-                        &format!("Show {}", s.name),
-                        &format!("Hide {}", s.name),
-                    );
-                    if eye.clicked() {
-                        commands.push(Command::BodyProps {
-                            id: s.id.clone(),
-                            name: None,
-                            color: None,
-                            hidden: Some(!s.hidden),
-                        });
-                    }
-                    ui.label(RichText::new(&s.name).color(tokens.text));
-                    // `<span class="tag">${k.entities.length}</span>`: how many shapes it holds
-                    row_tag(ui, &s.outlines.len().to_string(), tokens.muted, false);
-                    eye.rect
-                });
-                let pick = row_pick(ui, row.response.rect, &[row.inner]);
-                if pick.double {
+                let selected = view.selected_step == Some(s.id.as_str());
+                // `<span class="tag">${k.entities.length}</span>`: how many shapes it holds
+                let tag = s.outlines.len().to_string();
+                let pick = step_row(
+                    ui,
+                    ctx,
+                    tokens,
+                    row_w,
+                    selected,
+                    "sketch",
+                    &s.id,
+                    &s.name,
+                    s.hidden,
+                    Some(&tag),
+                    commands,
+                );
+                if pick.secondary {
+                    events.push(UiEvent::StepMenu(s.id.clone(), pick.at.unwrap_or_default()));
+                } else if pick.double {
                     events.push(UiEvent::EditFeature(s.id.clone()));
                 } else if pick.click {
                     events.push(UiEvent::SelectSketch(s.id.clone()));

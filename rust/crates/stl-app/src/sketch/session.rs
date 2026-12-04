@@ -601,6 +601,11 @@ impl SketchMode {
         self.tool.as_ref().and_then(|t| t.hover())
     }
 
+    /// The point the select tool hovers (what a press there would grab).
+    pub fn hover_point(&self) -> Option<&super::Ref> {
+        self.tool.as_ref().and_then(|t| t.hover_point())
+    }
+
     /// The dotted guides to the points the drawing tool's pointer lines up with.
     pub fn guides(&self) -> Vec<super::guides::Guide> {
         self.tool.as_ref().map(|t| t.guides()).unwrap_or_default()

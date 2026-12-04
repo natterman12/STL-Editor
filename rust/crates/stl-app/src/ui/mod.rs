@@ -33,6 +33,8 @@ pub enum UiEvent {
     SelectSketch(String),
     /// A timeline step clicked: select it and highlight what it made.
     SelectFeature(String),
+    /// Right-click on a sketch or plane in the browser: its menu opens at the position.
+    StepMenu(String, egui::Pos2),
 }
 
 /// Which theme the user asked for (View > Theme). `System` follows the operating system.

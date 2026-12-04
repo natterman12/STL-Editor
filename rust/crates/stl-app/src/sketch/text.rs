@@ -78,7 +78,11 @@ pub struct TextDialogState {
 }
 
 pub fn tool_for(key: &str) -> Option<Box<dyn SketchTool>> {
-    if key == "text" { Some(Box::new(TextTool)) } else { None }
+    if key == "text" {
+        Some(Box::new(TextTool::default()))
+    } else {
+        None
+    }
 }
 
 fn sketch_num(n: f64) -> Value {
@@ -967,7 +971,10 @@ fn base64_decode(s: &str) -> Option<Vec<u8>> {
     Some(out)
 }
 
-struct TextTool;
+#[derive(Default)]
+struct TextTool {
+    down: Option<egui::Pos2>,
+}
 
 impl SketchTool for TextTool {
     fn key(&self) -> &'static str {
@@ -979,9 +986,21 @@ impl SketchTool for TextTool {
     }
 
     fn input(&mut self, cx: &mut ToolCx, ev: &SketchInput) -> bool {
-        let SketchInput::Up { uv, .. } = ev else {
+        if let SketchInput::Down { pos, .. } = ev {
+            self.down = Some(*pos);
+            return false;
+        }
+        let SketchInput::Up { uv, pos } = ev else {
             return false;
         };
+        // the release of a drag places nothing
+        if self
+            .down
+            .take()
+            .is_some_and(|d| d.distance(*pos) > super::draw::CLICK_SLOP)
+        {
+            return false;
+        }
         set_pending_uv(*uv);
         cx.s.tool = "select".into();
         cx.out.push(SketchEffect::Dialog(SketchDialog::Text { group: None }));

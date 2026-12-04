@@ -161,6 +161,8 @@ pub struct StlApp {
     handoff: handoff::HandoffState,
     /// The sketch or timeline step picked in the tree or timeline (spec 2.12).
     pub selected_step: Option<String>,
+    /// The body selection that came with `selected_step`; once it changes, the step is let go.
+    step_sel: Vec<String>,
     /// Settings › Display › Tint cuts in previews (`cut_preview_tint`, on by default).
     pub cut_tint_on: bool,
     /// The origin planes' eye state before a plane field showed them (Task 9).
@@ -389,6 +391,7 @@ impl StlApp {
             info: Default::default(),
             handoff: Default::default(),
             selected_step: None,
+            step_sel: Vec::new(),
             cut_tint_on: true,
             planes_before_tool: None,
         };
@@ -408,6 +411,7 @@ impl StlApp {
     /// A sketch picked in the tree: select it and draw it in the selection colour (spec 2.12).
     pub fn select_sketch(&mut self, id: &str) {
         self.selected_step = Some(id.to_owned());
+        self.step_sel.clear();
         self.viewport.clear_overlay(STEP_SEL_TAG);
         self.shell.selection.clear();
         self.viewport.set_selection(&[]);
@@ -449,6 +453,7 @@ impl StlApp {
             .filter(|i| self.bodies.iter().any(|b| &b.id == i))
             .collect();
         self.shell.selection = ids.clone();
+        self.step_sel = ids.clone();
         self.viewport.set_selection(&ids);
     }
 
@@ -876,10 +881,12 @@ impl StlApp {
             // `mode !== 'model'` is the Info mode, which comes with the Inspect tools in 4b
             mode_not_model: false,
             selection_nonempty: !self.shell.selection.is_empty(),
+            step_selected: self.selected_step.is_some(),
         }
     }
 
     fn run_keys(&mut self, ctx: &egui::Context) {
+        self.current_step();
         let st = self.key_state();
         for a in keys::handle(ctx, &st) {
             if let Some(c) = a.command() {
@@ -899,6 +906,11 @@ impl StlApp {
             } else {
                 match a {
                     KeyAction::FocusSearch => self.shell.focus_search = true,
+                    KeyAction::DeleteStep => {
+                        if let Some(id) = self.current_step() {
+                            self.delete_step(&id);
+                        }
+                    }
                     KeyAction::Fit => self.viewport.fit_all(),
                     KeyAction::View(v) => self.viewport.set_view(v),
                     KeyAction::ToggleCut => self.toggle_cut(),
@@ -946,9 +958,16 @@ impl StlApp {
                 self.edit_feature(id);
             }
             UiEvent::BodyMenu(id, at) => self.open_body_menu(id, *at),
+            UiEvent::StepMenu(id, at) => self.open_step_menu(id, *at),
             UiEvent::SelectSketch(id) => self.select_sketch(id),
             UiEvent::SelectFeature(id) => self.select_feature(id),
-            UiEvent::Select(ids) => self.tree_fill_body(ids),
+            UiEvent::Select(ids) => {
+                // a body picked (or the selection cleared) lets go of a selected sketch or step
+                self.selected_step = None;
+                self.step_sel.clear();
+                self.viewport.clear_overlay(STEP_SEL_TAG);
+                self.tree_fill_body(ids)
+            }
             _ => {}
         }
         self.shell.push_event(e);
@@ -1839,6 +1858,9 @@ impl StlApp {
         if let Some(rest) = id.strip_prefix("body:") {
             return self.on_body_menu_pick(rest, anchor);
         }
+        if let Some(rest) = id.strip_prefix("step:") {
+            return self.on_step_menu_pick(rest);
+        }
         if let Some(f) = id.strip_prefix("export:") {
             return a(self, UiAction::Export(f.to_owned()));
         }
@@ -2470,6 +2492,7 @@ impl StlApp {
             selection: &self.shell.selection,
             planes: &self.planes,
             sketches: &self.sketches,
+            selected_step: self.selected_step.as_deref(),
             params: &self.param_views,
             origin_visible: self.viewport.base_planes_visible(),
         };
@@ -2514,6 +2537,7 @@ impl StlApp {
                         t.shown_fields()
                             .any(|f| matches!(f.kind, crate::tools::FieldKind::Features))
                     });
+                    self.timeline.selected = self.selected_step.clone();
                     timeline::show(
                         &mut tl_ui,
                         ctx,

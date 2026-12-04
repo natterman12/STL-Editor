@@ -101,6 +101,7 @@ fn browser_harness(st: BrowserUi) -> Harness<'static, BrowserUi> {
                 theme::apply(ui.ctx(), &tokens);
                 let ctx = ui.ctx().clone();
                 let view = BrowserView {
+                    selected_step: None,
                     doc_name: "Doc",
                     bodies: &st.bodies,
                     selection: &[],
@@ -371,4 +372,135 @@ fn click_while_busy_registers() {
     h.state_mut().busy.set_busy(false);
     h.run_steps(1);
     settle(&mut h, &link);
+}
+
+// ------------------------------------------------------------------ select, Delete and the menu
+
+fn right_click<T>(h: &mut Harness<'_, T>, at: egui::Pos2) {
+    use egui::{Event, PointerButton};
+    let button = |pressed| Event::PointerButton {
+        pos: at,
+        button: PointerButton::Secondary,
+        pressed,
+        modifiers: Default::default(),
+    };
+    h.event(Event::PointerMoved(at));
+    h.event(button(true));
+    h.event(button(false));
+    h.step();
+}
+
+/// The labels of the open menu's rows.
+fn menu_rows(h: &Harness<'_, StlApp>) -> Vec<String> {
+    use stl_app::ui::menu::MenuItem;
+    h.state().shell.menu.as_ref().map_or(Vec::new(), |m| {
+        m.items
+            .iter()
+            .filter_map(|i| match i {
+                MenuItem::Item { label, .. } => Some(label.clone()),
+                _ => None,
+            })
+            .collect()
+    })
+}
+
+/// Nathan 2026-12-04: "left click once to select/highlight the sketch and then hit delete".
+#[test]
+fn delete_key_deletes_the_selected_sketch() {
+    let (mut h, link, id, name) = sketch_fixture();
+    let at = sketch_row(&h, &name);
+    click(&mut h, at);
+    settle(&mut h, &link);
+    assert_eq!(h.state().selected_step.as_deref(), Some(id.as_str()));
+    h.key_press(egui::Key::Delete);
+    h.run_steps(2);
+    wait_for(&mut h, &link, "the sketch to go", |h| h.state().sketches.is_empty());
+    assert!(h.state().selected_step.is_none());
+    assert!(h.state().timeline_view.items.iter().all(|i| i.id != id));
+    // Undo brings it back
+    h.key_press_modifiers(egui::Modifiers::CTRL, egui::Key::Z);
+    h.run_steps(2);
+    wait_for(&mut h, &link, "the sketch to come back", |h| {
+        !h.state().sketches.is_empty()
+    });
+}
+
+/// Escape lets go of the selected sketch, and Delete then does nothing.
+#[test]
+fn escape_lets_go_of_the_selected_sketch() {
+    let (mut h, link, _id, name) = sketch_fixture();
+    let at = sketch_row(&h, &name);
+    click(&mut h, at);
+    settle(&mut h, &link);
+    h.key_press(egui::Key::Escape);
+    h.run_steps(2);
+    assert!(h.state().selected_step.is_none(), "Escape clears the selected sketch");
+    h.key_press(egui::Key::Delete);
+    h.run_steps(2);
+    settle(&mut h, &link);
+    assert_eq!(
+        h.state().sketches.len(),
+        1,
+        "nothing selected: Delete leaves the sketch"
+    );
+}
+
+/// "or I should be able to right click on it to edit, delete, hide/unhide".
+#[test]
+fn right_click_on_a_sketch_row_opens_its_menu() {
+    let (mut h, link, id, name) = sketch_fixture();
+    let at = sketch_row(&h, &name);
+    right_click(&mut h, at);
+    h.run_steps(2);
+    assert_eq!(
+        h.state().selected_step.as_deref(),
+        Some(id.as_str()),
+        "the row is selected too"
+    );
+    assert_eq!(menu_rows(&h), ["Edit…", "Hide", "Delete"]);
+    // Hide, then the menu offers Show
+    h.get_by_label("Hide").click();
+    h.run_steps(2);
+    wait_for(&mut h, &link, "the sketch to hide", |h| h.state().sketches[0].hidden);
+    right_click(&mut h, at);
+    h.run_steps(2);
+    assert_eq!(menu_rows(&h), ["Edit…", "Show", "Delete"]);
+    h.get_by_label("Delete").click();
+    h.run_steps(2);
+    wait_for(&mut h, &link, "the sketch to go", |h| h.state().sketches.is_empty());
+}
+
+/// A history step: one click selects it, Delete removes it. A body picked afterwards is then the
+/// selection, and Delete opens Remove Bodies for it as before.
+#[test]
+fn delete_key_deletes_the_selected_history_step() {
+    let (mut h, link) = app_harness_ex(Some(&project("basic.stlx")), egui::vec2(1280.0, 800.0));
+    let n = h.state().timeline_view.items.len();
+    let step = h.state().timeline_view.items[n - 1].clone();
+    let at = h
+        .get_by(|x| x.role() == egui::accesskit::Role::Button && x.label() == Some(step.label.clone()))
+        .rect()
+        .center();
+    click(&mut h, at);
+    h.run_steps(2);
+    assert_eq!(h.state().selected_step.as_deref(), Some(step.id.as_str()));
+    assert_eq!(
+        h.state().timeline.selected.as_deref(),
+        Some(step.id.as_str()),
+        "ringed in the history"
+    );
+    // picking a body instead lets go of the step
+    if let Some(b) = h.state().bodies.first().cloned() {
+        h.state_mut().push_ui_event(UiEvent::Select(vec![b.id.clone()]));
+        h.run_steps(2);
+        assert!(h.state().selected_step.is_none(), "a body is the selection now");
+        click(&mut h, at);
+        h.run_steps(2);
+    }
+    h.key_press(egui::Key::Delete);
+    h.run_steps(2);
+    wait_for(&mut h, &link, "the step to go", |h| {
+        h.state().timeline_view.items.len() == n - 1
+    });
+    assert!(h.state().timeline_view.items.iter().all(|i| i.id != step.id));
 }

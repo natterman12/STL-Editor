@@ -35,6 +35,8 @@ pub struct KeyState {
     /// The window is in a mode other than modelling (`this.mode !== 'model'`, e.g. Info).
     pub mode_not_model: bool,
     pub selection_nonempty: bool,
+    /// A sketch, plane or history step is the selection (clicked in the browser or the history).
+    pub step_selected: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -63,6 +65,8 @@ pub enum KeyAction {
     ClearSelection,
     /// Enter with a tool open: OK.
     PanelOk,
+    /// Delete with a sketch, plane or history step selected: delete that step.
+    DeleteStep,
     /// Open a tool by its name.
     Tool(&'static str),
     BeginSketch,
@@ -207,6 +211,9 @@ pub fn map_key(key: Key, mods: Modifiers, st: &KeyState) -> Option<KeyAction> {
     }
     if key == Key::Enter && st.tool_open {
         return Some(KeyAction::PanelOk);
+    }
+    if key == Key::Delete && st.step_selected && !st.tool_open {
+        return Some(KeyAction::DeleteStep);
     }
     if key == Key::Delete && st.selection_nonempty && !st.tool_open {
         return Some(KeyAction::Tool("delete"));

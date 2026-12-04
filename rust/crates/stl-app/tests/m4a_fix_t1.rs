@@ -288,6 +288,7 @@ fn params_listed_expanded() {
                 let tk = stl_app::theme::tokens(true);
                 let ctx = ui.ctx().clone();
                 let view = BrowserView {
+                    selected_step: None,
                     doc_name: "Doc",
                     bodies: &[],
                     selection: &[],

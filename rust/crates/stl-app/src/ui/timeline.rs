@@ -20,6 +20,8 @@ pub struct Timeline {
     pub features_pick: bool,
     /// The step that click ticked; the app takes it and calls `fields::features::toggle`.
     pub ticked: Option<String>,
+    /// The selected step (set by the app each frame): drawn with a ring round it.
+    pub selected: Option<String>,
 }
 
 impl Timeline {
@@ -265,6 +267,14 @@ fn draw_item(
         .on_hover_text(tip);
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &item.label));
 
+    if state.selected.as_deref() == Some(item.id.as_str()) {
+        ui.painter().rect_stroke(
+            response.rect,
+            3.0,
+            egui::Stroke::new(2.0, tokens.accent),
+            egui::StrokeKind::Inside,
+        );
+    }
     if item.suppressed {
         let r = response.rect.shrink(4.0);
         ui.painter().line_segment(

@@ -284,6 +284,12 @@ floats at the top left, a tool's settings open in a panel at the top right, and 
 **History** bar along the bottom holds the timeline. The view buttons (Top, Front, Iso, Fit…)
 sit at the top of the model.
 
+**(2.0)** Click a sketch or plane in the Browser, or a step in the History bar, to select it:
+its row is highlighted and a sketch lights up in the view. Press `Delete` to delete it (`Ctrl+Z`
+brings it back), or right-click it for **Edit**, **Hide / Show** and **Delete**. `Esc` lets go
+of it. A body works the same way: click to select, right-click for its menu, and `Delete` opens
+Remove Bodies with it picked.
+
 Tool panels keep the everyday settings at the top. Sections with a › fold away the rest:
 click the heading to open or close it, and the panel remembers that next time. A closed
 section shows "2 changed" when you've changed something inside it.

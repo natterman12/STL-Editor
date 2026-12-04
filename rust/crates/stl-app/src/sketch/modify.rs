@@ -294,8 +294,8 @@ pub struct Drag {
 pub struct SelectTool {
     down: Option<(egui::Pos2, bool)>,
     pub drag: Option<Drag>,
-    /// The shape under the pointer (`hoverId`).
-    pub hover: Option<String>,
+    /// What is under the pointer (`hoverId`): the point or the shape a press there would grab.
+    pub hover: Option<Ref>,
 }
 
 impl SelectTool {
@@ -365,8 +365,35 @@ impl SelectTool {
         d.moved
     }
 
+    /// What lights up with the pointer at `raw`: the grabbed point or shape during a drag, else
+    /// what a press there would grab (the same test as `drag_start`). True when it changed.
+    fn hover_at(&mut self, cx: &ToolCx, raw: P2) -> bool {
+        let hover = match &self.drag {
+            Some(d) => Some(d.r.clone()),
+            None => snap::pick_own(cx.s, cx.vp, raw),
+        };
+        let changed = hover != self.hover;
+        self.hover = hover;
+        changed
+    }
+
+    /// The button came up: the drag ends, and a press that moved nothing was a click.
+    fn release(&mut self, cx: &mut ToolCx, uv: P2, pos: egui::Pos2) -> bool {
+        let down = self.down.take();
+        let dragged = self.drag_end(cx);
+        self.hover_at(cx, uv);
+        let Some((d, shift)) = down else {
+            return dragged;
+        };
+        if d.distance(pos) <= CLICK_SLOP && !dragged {
+            self.click(cx, uv, shift);
+        }
+        true
+    }
+
+    /// A click takes the shape that is lit up (the shape of a lit point).
     fn click(&mut self, cx: &mut ToolCx, uv: P2, shift: bool) {
-        let id = snap::entity_at(cx.s, cx.vp, uv);
+        let id = snap::pick_own(cx.s, cx.vp, uv).map(|r| r.e);
         cx.s.sel_c = None;
         let ids = id.as_deref().map(|i| group_of(cx.s, i)).unwrap_or_default();
         match id {
@@ -395,7 +422,11 @@ impl SketchTool for SelectTool {
     }
 
     fn hover(&self) -> Option<&str> {
-        self.hover.as_deref()
+        self.hover.as_ref().filter(|r| r.k.is_none()).map(|r| r.e.as_str())
+    }
+
+    fn hover_point(&self) -> Option<&Ref> {
+        self.hover.as_ref().filter(|r| r.k.is_some())
     }
 
     fn input(&mut self, cx: &mut ToolCx, ev: &SketchInput) -> bool {
@@ -405,28 +436,17 @@ impl SketchTool for SelectTool {
                 self.drag_start(cx, *uv)
             }
             SketchInput::Move { uv, .. } => {
-                let sn = snap::snap(cx.s, cx.vp, *uv);
-                let hover = snap::entity_at(cx.s, cx.vp, sn.uv);
-                let changed = hover != self.hover;
-                self.hover = hover;
+                // the pointer's own place, not the snapped one: what lights up is what is under it
+                let changed = self.hover_at(cx, *uv);
                 if self.drag.is_some() {
+                    let sn = snap::snap(cx.s, cx.vp, *uv);
                     self.drag_move(cx, sn.uv);
                     return true;
                 }
                 changed
             }
-            SketchInput::Up { uv, pos } => {
-                let Some((d, shift)) = self.down.take() else {
-                    return false;
-                };
-                let moved = d.distance(*pos) > CLICK_SLOP;
-                let dragged = self.drag_end(cx);
-                if !moved && !dragged {
-                    let sn = snap::snap(cx.s, cx.vp, *uv);
-                    self.click(cx, sn.uv, shift);
-                }
-                true
-            }
+            // the second release of a double-click is a release too
+            SketchInput::Up { uv, pos } | SketchInput::DoubleClick { uv, pos } => self.release(cx, *uv, *pos),
             _ => false,
         }
     }
@@ -434,6 +454,7 @@ impl SketchTool for SelectTool {
     fn cancel(&mut self, cx: &mut ToolCx) {
         self.drag_end(cx);
         self.down = None;
+        self.hover = None;
     }
 
     fn picks_geometry(&self) -> bool {

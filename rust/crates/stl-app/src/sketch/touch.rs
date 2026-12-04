@@ -7,7 +7,9 @@ use crate::viewport::Viewport;
 
 use super::{SketchInput, SketchSession};
 
-/// 1.x `sketcher.js` pointerup: movement over 5 px is a drag, not a tap.
+/// 1.x `sketcher.js` pointerup: movement over 5 px is a drag, not a tap. The release of a drag
+/// still reaches the tool as `Up` (it ends the drag; the tools tell a click by their own
+/// `CLICK_SLOP`), but it is never half of a double-tap.
 const TAP_MOVE_PX: f32 = 5.0;
 
 /// Tracks the last tap for model-mode double-tap when egui has not classified the click yet.
@@ -90,11 +92,13 @@ pub fn input(
             ..
         } => {
             let down_pos = state.down.take()?;
-            if down_pos.distance(*pos) > TAP_MOVE_PX {
-                return None;
-            }
             let world = vp.ray_to_plane(*pos, frame)?;
             let uv = session.to_uv(world);
+            if down_pos.distance(*pos) > TAP_MOVE_PX {
+                state.pending_double = false;
+                state.last_tap = None;
+                return Some(SketchInput::Up { uv, pos: *pos });
+            }
             if state.pending_double {
                 state.pending_double = false;
                 return Some(SketchInput::DoubleClick { uv, pos: *pos });
@@ -133,11 +137,12 @@ pub fn input(
             ..
         } => {
             let down_pos = state.down.take()?;
-            if down_pos.distance(*pos) > TAP_MOVE_PX {
-                return None;
-            }
             let world = vp.ray_to_plane(*pos, frame)?;
             let uv = session.to_uv(world);
+            if down_pos.distance(*pos) > TAP_MOVE_PX {
+                state.last_tap = None;
+                return Some(SketchInput::Up { uv, pos: *pos });
+            }
             let now = Instant::now();
             if classify_tap(state, *pos, now, opts) {
                 return Some(SketchInput::DoubleClick { uv, pos: *pos });

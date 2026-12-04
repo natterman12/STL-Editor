@@ -155,6 +155,7 @@ impl BrowserUi {
         let tokens = theme::tokens(self.dark);
         let ctx = ui.ctx().clone();
         let view = BrowserView {
+            selected_step: None,
             doc_name: &self.doc_name,
             bodies: &self.bodies,
             selection: &self.selection,

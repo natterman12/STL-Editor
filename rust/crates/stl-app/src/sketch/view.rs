@@ -25,6 +25,12 @@ pub const COL_SEL: u32 = scene::FACE_HL;
 /// (Nathan, 2026-11-16: orange lines vanished on the orange plane).
 pub const COL_PREV: u32 = 0x2db86a;
 pub const COL_HOVER: u32 = 0x38c99a;
+/// The shape under the Select tool's pointer is drawn this many real pixels wide, on a soft glow
+/// `HOVER_GLOW_PX` wide (Nathan, 2026-12-04: a colour change alone did not read as lit up).
+pub const HOVER_LINE_PX: f32 = 3.0;
+pub const HOVER_GLOW_PX: f32 = 9.0;
+/// The dot on the point under the pointer, this many real pixels across.
+pub const HOVER_POINT_PX: f32 = 11.0;
 /// Sketch lines are this many real screen pixels wide, whatever the Windows scaling, as in
 /// SolidCraft (its viewport draws sketch curves 2.0 px and construction 1.2 px, in screen pixels;
 /// Nathan, 2026-11-16: "do the same as it's done there"). Points were tried first (2, 1.5, 1),
@@ -404,14 +410,23 @@ pub fn paint(ui: &egui::Ui, vp: &Viewport, m: &SketchMode) {
     let f = m.s.frame;
     let sc = |p: [f64; 2]| vp.world_to_screen([0, 1, 2].map(|i| f.origin[i] + f.x[i] * p[0] + f.y[i] * p[1]));
     let colours = bucket_colours(dark);
-    let mut solid: Vec<(Vec<egui::Pos2>, Color32)> = Vec::new();
+    let mut solid: Vec<(Vec<egui::Pos2>, Color32, f32)> = Vec::new();
     let outlines = m.outlines.get(&m.s.entities);
+    let hover = m.hover();
     for (ents, c) in buckets_of(m).iter().zip(colours) {
         for &i in ents {
             let o = &outlines[i];
             let mut p: Vec<egui::Pos2> = o.pts.iter().map(|q| sc(*q)).collect();
             if o.closed && !p.is_empty() {
                 p.push(p[0]);
+            }
+            // the shape under the pointer lights up: a glow under it (a selected one too)
+            let lit = hover.is_some() && m.s.entities[i].id() == hover;
+            if lit {
+                painter.add(egui::Shape::line(
+                    p.clone(),
+                    egui::Stroke::new(HOVER_GLOW_PX * px, col(COL_HOVER).gamma_multiply(0.35)),
+                ));
             }
             if o.construction {
                 let cc = if c == colours[2] || c == colours[3] {
@@ -426,12 +441,12 @@ pub fn paint(ui: &egui::Ui, vp: &Viewport, m: &SketchMode) {
                     3.5,
                 ));
             } else {
-                solid.push((p, col(c)));
+                solid.push((p, col(c), if lit { HOVER_LINE_PX * px } else { line_w }));
             }
         }
     }
-    for (p, c) in solid {
-        painter.add(egui::Shape::line(p, egui::Stroke::new(line_w, c)));
+    for (p, c, w) in solid {
+        painter.add(egui::Shape::line(p, egui::Stroke::new(w, c)));
     }
     for (ents, c) in buckets_of(m).iter().zip(colours).filter(|_| !m.panel.hide_points) {
         for &i in ents {
@@ -450,6 +465,12 @@ pub fn paint(ui: &egui::Ui, vp: &Viewport, m: &SketchMode) {
             }
         }
     }
+    // the point under the pointer (what a press would grab): a dot, shown even with Points off
+    if let Some(q) = hover_point_uv(m) {
+        let ring = if dark { Color32::from_gray(0x14) } else { Color32::WHITE };
+        painter.circle_filled(sc(q), HOVER_POINT_PX * px / 2.0 + 1.5 * px, ring);
+        painter.circle_filled(sc(q), HOVER_POINT_PX * px / 2.0, col(COL_HOVER));
+    }
     for o in m.preview() {
         let mut p: Vec<egui::Pos2> = o.pts.iter().map(|q| sc(*q)).collect();
         if o.closed && !p.is_empty() {
@@ -460,6 +481,13 @@ pub fn paint(ui: &egui::Ui, vp: &Viewport, m: &SketchMode) {
     if let Some((uv, what)) = m.tool.as_ref().and_then(|t| t.snap_marker()) {
         paint_snap(&painter, sc(uv), what, dark);
     }
+}
+
+/// Where the point under the Select tool's pointer is (plane mm), if there is one.
+pub fn hover_point_uv(m: &SketchMode) -> Option<[f64; 2]> {
+    let r = m.hover_point()?;
+    let e = m.s.entities.iter().find(|e| e.id() == Some(r.e.as_str()))?;
+    stl_sketch::entities::point(e, r.k.as_deref()?)
 }
 
 /// The snap marker's colour (the guides' blue) and size in points.

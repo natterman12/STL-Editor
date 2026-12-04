@@ -271,6 +271,11 @@ pub trait SketchTool {
     fn hover(&self) -> Option<&str> {
         None
     }
+    /// The point under the pointer (a line's end, a corner, a centre): it wins over its shape
+    /// and gets a dot.
+    fn hover_point(&self) -> Option<&Ref> {
+        None
+    }
     /// The value boxes on the drawing (spec 2.3).
     fn dim_boxes(&self) -> Vec<inline_dims::DimBox> {
         Vec::new()
