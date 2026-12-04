@@ -4,7 +4,7 @@
 use serde_json::{Map, Value};
 use stl_sketch::entities::parse_entities;
 
-use super::common::SketchRec;
+use super::common::{SketchRec, links};
 use crate::{Ctx, FeatureError, FeatureResult, Registry, State};
 
 fn sketch(
@@ -23,11 +23,22 @@ fn sketch(
         Some(Value::Array(a)) => a.clone(),
         _ => Vec::new(),
     };
-    let entities = parse_entities(&list).map_err(FeatureError)?;
-    let refs: Vec<Value> = match p.get("refs") {
+    let mut entities = parse_entities(&list).map_err(FeatureError)?;
+    let mut refs: Vec<Value> = match p.get("refs") {
         Some(Value::Array(a)) => a.clone(),
         _ => Vec::new(),
     };
+    // shapes tied to another sketch follow it when it has changed since this one was drawn
+    if let Some(f) = links::follow(&state.sketches, &frame, &entities, &refs, p.get("constraints")) {
+        if f.failed {
+            res.warning = Some(
+                "A sketch this one is lined up with has changed, and this sketch could not follow it. Open the sketch to fix its relations."
+                    .into(),
+            );
+        }
+        entities = f.entities;
+        refs = f.refs;
+    }
     let body = p
         .get("plane")
         .and_then(|v| v.get("body"))

@@ -120,6 +120,11 @@ orbiting turns around the middle of your parts.
 - **Snaps** show a small marker with a word saying what was found, and a line can snap
   tangent to a circle or arc. Grid snap starts on *Auto*, which follows the grid you see at
   the current zoom.
+- **Line up with another sketch.** While you draw, the ends, midpoints and centres of your
+  other sketches show as small dots, even when those sketches are on a different plane. Move
+  the pointer level with one (or straight above or below it) and a dotted guide line appears;
+  click and the new point is tied to it, so it follows when you change the other sketch. Click
+  right on a dot to join to it. Hide a sketch in the Browser if you don't want its dots.
 - **Only the sketch's own grid shows** while a sketch is open; the bed grid is hidden.
 - **A sketch on a face follows the part.** If you later Move, Rotate or Mirror that body, the
   sketch goes with it.
@@ -307,7 +312,7 @@ doesn't cross itself. The profile starts at the path's first point and turns to 
 path, so draw it around the path's start. Sharp bends are mitred, so the corners stay square.
 Version 1 limits: no holes in the profiles, no guide curves, no closed paths (a ring or a loop).
 
-**Modify**: Resize Hole (click the wall of any round hole or pin, even in a downloaded STL: it's measured, then type a new diameter, pick a common size like *M3 heat-set insert* or *6 mm magnet*, or fill the hole. **(2.0)** Click several holes to change them in one step, and click one again to take it off the list. Tick **All of this size** to add every other hole on the part that measures the same as one you clicked. Set **Change** to **Loosen or tighten** to make every picked hole wider by the same amount, whatever its size: 0.2 mm is a common fix when holes print too tight, and a minus number tightens them. A hole that follows a curve, like one cut with Sweep, works the same way: click its wall), Offset Body (grow or shrink a whole part by a set distance, e.g. 0.2 mm for a tighter or looser fit), Hole (simple, counterbore, countersink, nut trap; click several points; presets for
+**Modify**: Resize Hole (click the wall of any round hole or pin, even in a downloaded STL: it's measured, then type a new diameter, pick a common size like *M3 heat-set insert* or *6 mm magnet*, or fill the hole. **(2.0)** Click several holes to change them in one step, and click one again to take it off the list. Tick **All of this size** to add every other hole on the part that measures the same as one you clicked. Set **Change** to **Tolerance** to change every picked hole by the same amount, whatever its size: a plus number makes the holes bigger, a minus number smaller. +0.2 mm is a common fix when holes print too tight. A hole that follows a curve, like one cut with Sweep, works the same way: click its wall), Offset Body (grow or shrink a whole part by a set distance, e.g. 0.2 mm for a tighter or looser fit), Hole (simple, counterbore, countersink, nut trap; click several points; presets for
 heat-set inserts (M1.6–M5 and #2-56–1/4"-20), screw clearance (M1.6–M8 and #2–3/8"),
 socket-head counterbores, hex nut traps, holes for self-tapping screws (M1.6–M5) and magnet
 pockets, metric and inch, with a print tolerance), Push/Pull (drag a flat face out or in), Combine (join /

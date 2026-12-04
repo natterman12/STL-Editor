@@ -510,6 +510,16 @@ pub fn paint(ui: &egui::Ui, s: &mut SketchSession, vp: &Viewport, inch: bool) ->
             None
         };
         if let Entity::Point(p) = &r.ent {
+            if super::snap::is_link(id) {
+                // points of the other sketches: small and faint until one is used or pointed at
+                let col = if r.missing {
+                    COL_BAD
+                } else {
+                    dot_col.gamma_multiply(0.55)
+                };
+                painter.circle_filled(sc([p.x, p.y]), if hl.is_some() { 3.5 } else { 2.5 }, hl.unwrap_or(col));
+                continue;
+            }
             painter.circle_filled(sc([p.x, p.y]), 3.5, hl.unwrap_or(dot_col));
             continue;
         }

@@ -2249,6 +2249,14 @@ impl StlApp {
             refs,
             None,
         );
+        // the points of other sketches this one is tied to: asked for by name, so they come back
+        // even when their sketch is hidden
+        let keep: Vec<String> = saved
+            .iter()
+            .filter_map(|e| e.id())
+            .filter(|id| sketch::snap::is_link(id))
+            .map(str::to_owned)
+            .collect();
         let mut m = SketchMode::new(s, prev, saved);
         // the part's edges on (or through, or under) the plane, to dimension from
         self.sk.seq += 1;
@@ -2257,7 +2265,7 @@ impl StlApp {
         self.link.send(Command::SketchOp {
             seq: self.sk.seq,
             op: "refs".into(),
-            data: json!({ "op": "refs", "frame": fr, "entities": [] }),
+            data: json!({ "op": "refs", "frame": fr, "entities": [], "keep": keep, "self": feature.map(|f| f.id.clone()) }),
         });
         self.shell.selection.clear();
         self.viewport.set_selection(&[]);

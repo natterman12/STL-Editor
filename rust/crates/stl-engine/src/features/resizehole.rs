@@ -125,7 +125,7 @@ fn resizehole(
         let c = float(p, "clearance", Some(0.0))?;
         if c == 0.0 {
             return Err(FeatureError(
-                "Enter how much to loosen the fit by (a minus number tightens it).".into(),
+                "Enter the tolerance: a plus number makes the hole bigger, a minus number smaller.".into(),
             ));
         }
         for k in &cyls {

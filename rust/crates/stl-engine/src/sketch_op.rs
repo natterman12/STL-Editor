@@ -326,11 +326,32 @@ impl Document {
                 bodies.push((id.as_str(), solid));
             }
         }
+        // the ends, midpoints and centres of the other sketches in view, to line up with
+        use crate::features::common::links;
+        // (never the sketch being edited itself)
+        let own = data.get("self").and_then(Value::as_str);
+        let mut links = links::link_points(&self.state.sketches, &frame, |id| {
+            hidden.contains(id) || own == Some(id)
+        });
+        // the ones the sketch already uses stay, even when their sketch is hidden
+        for id in data.get("keep").and_then(Value::as_array).into_iter().flatten() {
+            let Some(id) = id.as_str() else { continue };
+            if own.is_some_and(|o| id.starts_with(&format!("{}{o}:", links::PREFIX))) {
+                continue;
+            }
+            if links.iter().any(|l| l.get("id").and_then(Value::as_str) == Some(id)) {
+                continue;
+            }
+            if let Some(p) = links::resolve(&self.state.sketches, &frame, id) {
+                links.push(json!({"type": "point", "id": id, "x": p[0], "y": p[1], "ref": "sketch"}));
+            }
+        }
         if bodies.is_empty() {
-            return Ok(json!({"ok": true, "kind": null, "refs": []}));
+            return Ok(json!({"ok": true, "kind": null, "refs": links}));
         }
         let geo = ref_geometry(&bodies, &frame);
-        let refs: Vec<Value> = geo.entities.iter().map(ref_json).collect();
+        let mut refs: Vec<Value> = geo.entities.iter().map(ref_json).collect();
+        refs.extend(links);
         let kind = geo.kind.map(Value::String).unwrap_or(Value::Null);
         Ok(json!({"ok": true, "kind": kind, "refs": refs}))
     }

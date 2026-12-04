@@ -1119,7 +1119,7 @@ pub fn resizehole() -> ToolDef {
                 label: "Change",
                 kind: super::fields::opts(&[
                     ("resize", "New diameter"),
-                    ("clearance", "Loosen or tighten"),
+                    ("clearance", "Tolerance"),
                     ("fill", "Fill the hole"),
                 ]),
                 help: None,
@@ -1171,10 +1171,10 @@ pub fn resizehole() -> ToolDef {
             },
             Field {
                 key: "clearance",
-                label: "Loosen by",
+                label: "Tolerance",
                 kind: FieldKind::Number { unit: Some("mm") },
                 help: Some(
-                    "Each hole gets this much wider, whatever its size (a pin gets this much thinner). A minus number tightens the fit. 0.2 mm is a common fix when holes print too tight.",
+                    "A plus number makes each hole this much bigger, a minus number this much smaller, whatever its size. +0.2 mm is a common fix when holes print too tight. On a pin it works the other way round, so plus always loosens the fit.",
                 ),
                 placeholder: None,
                 show: Some(show_resize_clearance),

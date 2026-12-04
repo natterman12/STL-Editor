@@ -367,6 +367,13 @@ pub fn match_refs(fresh: &[Entity], saved: &[Entity]) -> (Vec<Entity>, Vec<Entit
         }
     };
     for s in saved {
+        // a point of another sketch is the same point as long as its id is still offered
+        if let Some(id) = s.id().filter(|id| super::snap::is_link(id)) {
+            if !fresh.iter().any(|f| f.id() == Some(id)) {
+                missing.push(s.clone());
+            }
+            continue;
+        }
         let mut best: Option<(usize, f64, bool)> = None;
         for (i, f) in list.iter().enumerate() {
             if taken[i] {

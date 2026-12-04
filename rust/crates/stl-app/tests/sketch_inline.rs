@@ -1242,3 +1242,95 @@ fn construction_tick_and_look_at() {
     };
     assert!(e.construction(), "drawn as a construction shape: {e:?}");
 }
+
+// ------------------------------------------------------------------ lining up with another sketch
+
+/// The points of a rectangle drawn on another plane, as they arrive on this one: its bottom,
+/// middle and top, all on this plane's vertical through the origin.
+fn other_sketch(h: &mut H, top: f64) {
+    let pt = |key: &str, y: f64| stl_app::sketch::RefEnt {
+        ent: ent(json!({ "type": "point", "id": format!("k:f1:e1:{key}"), "x": 0.0, "y": y, "ref": "sketch" })),
+        missing: false,
+    };
+    h.s.refs = vec![pt("c0", 10.0), pt("ml", (10.0 + top) / 2.0), pt("c3", top)];
+}
+
+fn ties(h: &H) -> Vec<String> {
+    h.s.constraints
+        .iter()
+        .filter(|c| c.b.as_ref().is_some_and(|b| snap::is_link(&b.e)))
+        .map(|c| {
+            let (a, b) = (c.a.as_ref().unwrap(), c.b.as_ref().unwrap());
+            format!("{} {}.{} {}", c.kind, a.e, a.k.as_deref().unwrap_or(""), b.e)
+        })
+        .collect()
+}
+
+/// Nathan 2026-12-04: drawing on one plane, line the new shape up with the top, middle and
+/// bottom of a sketch on another plane, with guide lines, and it stays tied.
+#[test]
+fn a_line_lines_up_with_another_sketch_and_follows_it() {
+    let mut h = H::new("line", vec![]);
+    other_sketch(&mut h, 40.0);
+    let px = h.px([5.0, 40.0]);
+    // near the height of the other sketch's top: a guide from that point, and the marker names it
+    let sn = snap::snap_tracking(&h.s, &h.vp, [5.0, 40.0 + 3.0 * px], &[], None);
+    assert_eq!(sn.uv, [5.0, 40.0]);
+    assert_eq!(sn.guides.len(), 1);
+    assert_eq!(sn.guides[0].from, [0.0, 40.0]);
+    assert_eq!(sn.aligned, vec![(1, Ref::pt("k:f1:e1:c3", "p"))]);
+    let on = snap::snap_tracking(&h.s, &h.vp, [0.0, 25.0 + 2.0 * px], &[], None);
+    assert_eq!(on.what, Some(snap::SnapWhat::Midpoint));
+    // a line drawn along that guide
+    h.click([5.0, 40.0 + 3.0 * px]);
+    h.click([15.0, 40.0 + 2.0 * px]);
+    let Entity::Line(l) = &h.s.entities[0] else { panic!() };
+    assert_eq!((l.p1, l.p2), ([5.0, 40.0], [15.0, 40.0]));
+    // one tie holds it (the line is level, so a second would say the same thing twice)
+    let id = h.s.entities[0].id().unwrap().to_string();
+    assert_eq!(ties(&h), vec![format!("horizontal {id}.p1 k:f1:e1:c3")]);
+    // the point is saved with the sketch
+    let used = h.s.used_refs();
+    assert_eq!(used.len(), 1);
+    assert_eq!(used[0]["id"], "k:f1:e1:c3");
+    // the other sketch gets taller: the line goes up with it
+    other_sketch(&mut h, 60.0);
+    stl_app::sketch::solve::solve_all(&mut h.s);
+    let Entity::Line(l) = &h.s.entities[0] else { panic!() };
+    assert!((l.p1[1] - 60.0).abs() < 1e-6 && (l.p2[1] - 60.0).abs() < 1e-6, "{l:?}");
+}
+
+#[test]
+fn a_rectangle_takes_its_bottom_and_top_from_another_sketch() {
+    let mut h = H::new("rect", vec![]);
+    other_sketch(&mut h, 40.0);
+    let px = h.px([5.0, 10.0]);
+    h.click([5.0, 10.0 + 2.0 * px]);
+    h.click([15.0, 40.0 - 2.0 * px]);
+    let Entity::Rect(r) = &h.s.entities[0] else { panic!() };
+    assert_eq!((r.x, r.y, r.w, r.h), (5.0, 10.0, 10.0, 30.0));
+    let id = h.s.entities[0].id().unwrap().to_string();
+    assert_eq!(
+        ties(&h),
+        vec![
+            format!("horizontal {id}.c0 k:f1:e1:c0"),
+            format!("horizontal {id}.c2 k:f1:e1:c3")
+        ]
+    );
+    other_sketch(&mut h, 70.0);
+    stl_app::sketch::solve::solve_all(&mut h.s);
+    let Entity::Rect(r) = &h.s.entities[0] else { panic!() };
+    assert!((r.y - 10.0).abs() < 1e-6 && (r.h - 60.0).abs() < 1e-6, "{r:?}");
+}
+
+/// A point of another sketch is the same point when the sketch is opened again; one whose sketch
+/// or shape is gone comes back as missing.
+#[test]
+fn points_of_another_sketch_are_matched_by_name() {
+    let p = |id: &str, y: f64| ent(json!({ "type": "point", "id": id, "x": 0.0, "y": y, "ref": "sketch" }));
+    let fresh = vec![p("k:f1:e1:c0", 10.0), p("k:f1:e1:c3", 60.0)];
+    let saved = vec![p("k:f1:e1:c3", 40.0), p("k:f1:gone:c", 5.0)];
+    let (list, missing) = stl_app::sketch::session::match_refs(&fresh, &saved);
+    assert_eq!(list, fresh, "the fresh points keep their names and their new places");
+    assert_eq!(missing, vec![p("k:f1:gone:c", 5.0)]);
+}

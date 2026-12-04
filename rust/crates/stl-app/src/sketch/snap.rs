@@ -61,6 +61,9 @@ pub struct Snap {
     pub what: Option<SnapWhat>,
     /// A tangent snap: the circle or arc the new line touches (it gets a tangent relation).
     pub tangent_to: Option<String>,
+    /// Points of other sketches the snapped point lines up with: `(0, point)` shares its X,
+    /// `(1, point)` its Y. The new point is tied to them, so it follows the other sketch.
+    pub aligned: Vec<(u8, Ref)>,
 }
 
 impl Snap {
@@ -241,8 +244,23 @@ pub fn snap_tracking(s: &SketchSession, vp: &Viewport, raw: P2, draw_pts: &[P2],
     snap_impl(s, vp, raw, draw_pts, straight_from, true)
 }
 
+/// Is `id` a point of another sketch (the engine's `k:<sketch>:<shape>:<point>`)?
+pub fn is_link(id: &str) -> bool {
+    id.starts_with("k:")
+}
+
 /// What the point `k` of `e` is, for the snap marker.
 pub fn what_of(e: &Entity, k: &str) -> SnapWhat {
+    // a point of another sketch says what it is on that sketch
+    if let Some(key) = e.id().filter(|id| is_link(id)).and_then(|id| id.rsplit(':').next()) {
+        return match key {
+            "m" | "mb" | "mr" | "mt" | "ml" => SnapWhat::Midpoint,
+            "c" => SnapWhat::Centre,
+            "q0" | "q1" | "q2" | "q3" => SnapWhat::Quadrant,
+            "p" => SnapWhat::Point,
+            _ => SnapWhat::Endpoint,
+        };
+    }
     match (e, k) {
         (Entity::Point(p), _) if p.id.as_deref() == Some("_o") => SnapWhat::Origin,
         (Entity::Point(_), _) => SnapWhat::Point,
@@ -313,6 +331,10 @@ fn snap_impl(
     }
     cands.extend(draw_pts.iter().map(|p| (*p, None, SnapWhat::Endpoint, None)));
     let tracked: Vec<P2> = cands.iter().map(|c| c.0).collect();
+    let links: Vec<(P2, Ref)> = cands
+        .iter()
+        .filter_map(|c| c.1.clone().filter(|r| is_link(&r.e)).map(|r| (c.0, r)))
+        .collect();
     // a line from the last point snaps to where it would touch a circle or arc
     if let Some(from) = straight_from {
         for e in s.entities.iter().filter(|e| !e.construction()) {
@@ -342,6 +364,7 @@ fn snap_impl(
             guides: Vec::new(),
             what: Some(what),
             tangent_to,
+            aligned: Vec::new(),
         };
     }
     // lined up with a point's X or Y (the grid still rounds the other coordinate)
@@ -368,13 +391,24 @@ fn snap_impl(
         }
     }
     let mut from = Vec::new();
+    let mut aligned = Vec::new();
+    // lined up with a point of another sketch: the guide's own point first, else one at the same place
+    let link = |axis: usize, p: P2| {
+        links
+            .iter()
+            .find(|l| l.0 == p)
+            .or_else(|| links.iter().find(|l| (l.0[axis] - p[axis]).abs() < 1e-9))
+            .map(|l| (axis as u8, l.1.clone()))
+    };
     if let Some((x, p)) = ax {
         uv[0] = x;
         from.push(p);
+        aligned.extend(link(0, p));
     }
     if let Some((y, p)) = ay {
         uv[1] = y;
         from.push(p);
+        aligned.extend(link(1, p));
     }
     let guides = from.into_iter().map(|p| Guide { from: p, to: uv }).collect();
     Snap {
@@ -384,6 +418,7 @@ fn snap_impl(
         guides,
         what: None,
         tangent_to: None,
+        aligned,
     }
 }
 

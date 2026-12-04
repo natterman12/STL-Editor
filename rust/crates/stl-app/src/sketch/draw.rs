@@ -91,6 +91,8 @@ pub(crate) const CLICK_SLOP: f32 = 5.0;
 pub struct Draw {
     pub pts: Vec<P2>,
     pub refs: Vec<Option<Ref>>,
+    /// The points of other sketches each click lined up with ([`snap::Snap::aligned`]).
+    pub aligns: Vec<Vec<(u8, Ref)>>,
     pub preview: Option<Entity>,
     pub first_line: Option<String>,
     pub last_line: Option<String>,
@@ -106,6 +108,8 @@ pub struct DrawTool {
     pub typed: Typed,
     pub cursor: Option<P2>,
     pub snap_ref: Option<Ref>,
+    /// The points of other sketches the pointer lines up with.
+    pub snap_align: Vec<(u8, Ref)>,
     /// What the pointer snapped to (the marker), and the circle a tangent snap touches.
     pub snap_what: Option<snap::SnapWhat>,
     pub snap_tangent: Option<String>,
@@ -144,6 +148,29 @@ pub(crate) fn auto_c(s: &mut SketchSession, kind: &str, a: Ref, b: Option<Ref>) 
     c
 }
 
+/// Keep the point `a` of a new shape lined up with `to`, a point of another sketch: the same X
+/// (`axis` 0) or the same Y (1). Left out when the point is not there after all (a typed size
+/// moved it) or when the other relations already hold it.
+fn tie_aligned(s: &mut SketchSession, a: Ref, axis: u8, to: &Ref) {
+    let fixed = snap::fixed_ents(s);
+    let at = |r: &Ref, ents: &[Entity]| {
+        ents.iter()
+            .find(|e| e.id() == Some(r.e.as_str()))
+            .and_then(|e| point(e, r.k.as_deref().unwrap_or("")))
+    };
+    let (Some(p), Some(t)) = (at(&a, &s.entities), at(to, &fixed)) else {
+        return;
+    };
+    let ax = usize::from(axis.min(1));
+    if (p[ax] - t[ax]).abs() > 1e-6 {
+        return;
+    }
+    let c = auto_c(s, if ax == 0 { "vertical" } else { "horizontal" }, a, Some(to.clone()));
+    if !stl_sketch::solver::is_redundant(&s.entities, &s.constraints, &c, &super::solve::fixed_ents(s)) {
+        s.constraints.push(c);
+    }
+}
+
 fn line(p1: P2, p2: P2) -> Entity {
     Entity::Line(Line {
         id: None,
@@ -176,6 +203,7 @@ impl DrawTool {
             typed: Typed::default(),
             cursor: None,
             snap_ref: None,
+            snap_align: Vec::new(),
             snap_what: None,
             snap_tangent: None,
             down: None,
@@ -245,6 +273,7 @@ impl DrawTool {
         let straight = (self.key == "line").then(|| pts.last().copied()).flatten();
         let sn = snap::snap_tracking(cx.s, cx.vp, raw, &pts, straight);
         self.snap_ref = sn.on.clone();
+        self.snap_align = sn.aligned.clone();
         self.snap_what = sn.what;
         self.snap_tangent = sn.tangent_to.clone();
         self.guides = sn.guides;
@@ -554,6 +583,7 @@ impl DrawTool {
             self.draw = Some(Draw {
                 pts: vec![uv],
                 refs: vec![self.snap_ref.clone()],
+                aligns: vec![self.snap_align.clone()],
                 ..Default::default()
             });
             self.typed = Typed::default();
@@ -562,6 +592,7 @@ impl DrawTool {
         }
         let p2 = self.preview_p2();
         let snap_ref = self.snap_ref.clone();
+        let snap_align = self.snap_align.clone();
         let read_a = self.vals[0].is_some();
         let read_expr = self.exprs[0].clone();
         let d = self.draw.as_mut().unwrap();
@@ -574,6 +605,7 @@ impl DrawTool {
                 }
                 d.pts.push(p);
                 d.refs.push(snap_ref);
+                d.aligns.push(snap_align);
                 self.typed.typed = false;
                 self.typed.a.clear();
                 self.update_draw(cx);
@@ -587,6 +619,7 @@ impl DrawTool {
                     return;
                 }
                 d.refs.push(None);
+                d.aligns.push(Vec::new());
                 self.commit(cx);
             }
             "slot" if d.pts.len() == 1 => {
@@ -598,12 +631,14 @@ impl DrawTool {
                 };
                 d.pts.push(p);
                 d.refs.push(snap_ref);
+                d.aligns.push(snap_align);
                 self.typed.typed = false;
                 self.typed.clear();
                 self.update_draw(cx);
             }
             _ => {
                 d.refs.push(snap_ref);
+                d.aligns.push(snap_align);
                 self.commit(cx);
             }
         }
@@ -679,8 +714,12 @@ impl DrawTool {
         set_id(&mut e, &id);
         mark_construction(&mut e);
         cx.s.entities.push(e.clone());
-        let refs = self.draw.as_ref().map(|d| d.refs.clone()).unwrap_or_default();
-        self.auto_constrain(cx, &e, &refs);
+        let (refs, aligns) = self
+            .draw
+            .as_ref()
+            .map(|d| (d.refs.clone(), d.aligns.clone()))
+            .unwrap_or_default();
+        self.auto_constrain(cx, &e, &refs, &aligns);
         let px = typed::plane_px(cx.s, cx.vp);
         let (slot_len, slot_expr) = self
             .draw
@@ -705,7 +744,7 @@ impl DrawTool {
 
     /// `autoConstrain`: coincident relations for the points the shape was snapped to while drawing.
     /// The solve follows from `Changed`.
-    fn auto_constrain(&mut self, cx: &mut ToolCx, e: &Entity, refs: &[Option<Ref>]) {
+    fn auto_constrain(&mut self, cx: &mut ToolCx, e: &Entity, refs: &[Option<Ref>], aligns: &[Vec<(u8, Ref)>]) {
         let keys: &[Option<&str>] = match e {
             Entity::Rect(_) if self.key == "rect_center" => &[Some("c"), None],
             Entity::Rect(_) => &[Some("c0"), Some("c2")],
@@ -736,6 +775,27 @@ impl DrawTool {
             let c = auto_c(cx.s, "coincident", Ref::pt(&id, &k), Some(r.clone()));
             cx.s.constraints.push(c);
         }
+        // a click lined up with a point of another sketch stays lined up with it
+        for (i, list) in aligns.iter().enumerate() {
+            let Some(Some(k)) = keys.get(i) else { continue };
+            for (axis, r) in list {
+                let mut k = k.to_string();
+                if matches!(e, Entity::Arc(_)) {
+                    let Some(t) = all
+                        .iter()
+                        .rev()
+                        .find(|x| x.id() == Some(r.e.as_str()))
+                        .and_then(|x| point(x, r.k.as_deref().unwrap_or("")))
+                    else {
+                        continue;
+                    };
+                    let off =
+                        |kk: &str| point(e, kk).map_or(f64::NAN, |q| (q[*axis as usize] - t[*axis as usize]).abs());
+                    k = if off("s") <= off("e") { "s".into() } else { "e".into() };
+                }
+                tie_aligned(cx.s, Ref::pt(&id, &k), *axis, r);
+            }
+        }
     }
 
     /// `addLinePoint`: each click adds a separate segment; clicking the chain's first point closes it.
@@ -751,6 +811,7 @@ impl DrawTool {
             d.refs.first().cloned().flatten(),
             d.pts.len(),
         );
+        let first_align = d.aligns.first().cloned().unwrap_or_default();
         cx.s.push();
         let id = cx.s.new_id();
         let mut e = line(last, p);
@@ -781,6 +842,17 @@ impl DrawTool {
         for (k, a, b) in auto {
             let c = auto_c(cx.s, k, a, b);
             cx.s.constraints.push(c);
+        }
+        // ends lined up with a point of another sketch stay lined up with it
+        if last_line.is_none() {
+            for (axis, r) in &first_align {
+                tie_aligned(cx.s, Ref::pt(&id, "p1"), *axis, r);
+            }
+        }
+        if !closing {
+            for (axis, r) in &self.snap_align.clone() {
+                tie_aligned(cx.s, Ref::pt(&id, "p2"), *axis, r);
+            }
         }
         // a typed length becomes a dimension on the line
         let (has_len, has_angle) = (self.vals[0].is_some(), self.vals[1].is_some());

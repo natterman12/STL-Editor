@@ -146,7 +146,7 @@ fn messages() {
             &mut d,
             json!({"body":"f1","points":[[12.0,10.0,5.0]],"mode":"clearance","clearance":0})
         ),
-        Some("Enter how much to loosen the fit by (a minus number tightens it).".into())
+        Some("Enter the tolerance: a plus number makes the hole bigger, a minus number smaller.".into())
     );
     assert_eq!(
         run(

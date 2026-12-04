@@ -7,6 +7,7 @@ pub mod connectors;
 pub mod dovetail;
 pub mod fins;
 pub mod frames;
+pub mod links;
 pub mod params;
 pub mod pitch;
 pub mod place;
