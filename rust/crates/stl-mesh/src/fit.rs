@@ -723,7 +723,7 @@ impl<'a> Fitter<'a> {
         // end only the steps with wall all the way round count, and the path is carried on from
         // them, along its own curve, to the face.
         let whole: Vec<bool> = around.iter().map(|b| b.iter().filter(|x| **x).count() >= 11).collect();
-        let planes = [first.and_then(&rim_plane), last.and_then(&rim_plane)];
+        let planes = [first.and_then(rim_plane), last.and_then(rim_plane)];
         let lo = match planes[0] {
             Some(_) => (0..np).find(|&k| whole[k] && whole.get(k + 1).copied().unwrap_or(false)),
             None => Some(0),
