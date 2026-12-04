@@ -70,3 +70,109 @@ fn a_sweep_cut_between_two_faces_opens_both() {
     assert!((side - 371.8).abs() < 0.2, "the +X face has {side} mm2");
     assert!((top - 371.8).abs() < 0.2, "the top has {top} mm2");
 }
+
+/// The area of the body's triangles lying on `x = 10` and on `z = 20`.
+fn faces(s: &stl_kernel::Solid) -> (f64, f64) {
+    let m = s.to_mesh();
+    let p = |i: u32| {
+        let k = i as usize * 3;
+        [
+            f64::from(m.positions[k]),
+            f64::from(m.positions[k + 1]),
+            f64::from(m.positions[k + 2]),
+        ]
+    };
+    let (mut side, mut top) = (0.0, 0.0);
+    for t in m.triangles.chunks_exact(3) {
+        let (a, b, c) = (p(t[0]), p(t[1]), p(t[2]));
+        let (u, w) = (
+            [b[0] - a[0], b[1] - a[1], b[2] - a[2]],
+            [c[0] - a[0], c[1] - a[1], c[2] - a[2]],
+        );
+        let n = [
+            u[1] * w[2] - u[2] * w[1],
+            u[2] * w[0] - u[0] * w[2],
+            u[0] * w[1] - u[1] * w[0],
+        ];
+        let area = 0.5 * (n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt();
+        if [a[0], b[0], c[0]].iter().all(|x| (x - 10.0).abs() < 1e-3) {
+            side += area;
+        }
+        if [a[2], b[2], c[2]].iter().all(|z| (z - 20.0).abs() < 1e-3) {
+            top += area;
+        }
+    }
+    (side, top)
+}
+
+/// The box with the bent hole cut, then Resize Hole with a click on the hole's wall half way
+/// along (Nathan 2026-12-04: "the sweep holes are not detected as holes so those dont resize").
+fn resized(params: Value) -> (Result<(f64, f64, f64), String>, Value) {
+    let mut d = doc();
+    d.add_feature(
+        "sweep",
+        obj(json!({"profile":"f2","path":"f4","operation":"cut","targets":[]})),
+        None,
+    )
+    .unwrap();
+    let mut p = obj(params);
+    p.insert("body".into(), json!("f1"));
+    // the path's middle is at (2.929, 0, 12.929); the wall is 3 to the side of it
+    p.insert("points".into(), json!([[2.929, 3.0, 12.929]]));
+    let (st, res) = d.preview("resizehole", p, None);
+    let info = res.extra.get("info").cloned().unwrap_or(Value::Null);
+    if let Some(e) = res.error {
+        return (Err(e), info);
+    }
+    let s = st.bodies["f1"].solid.as_ref().unwrap();
+    let (side, top) = faces(s);
+    (Ok((8000.0 - s.volume(), side, top)), info)
+}
+
+const PI: f64 = std::f64::consts::PI;
+/// The length of the path: a quarter of a circle of radius 10.
+const ARC: f64 = 5.0 * PI;
+
+#[test]
+fn a_bent_hole_is_measured() {
+    let (r, info) = resized(json!({"mode":"resize","diameter":6.0}));
+    r.unwrap();
+    assert_eq!(info["kind"], "hole");
+    assert!((info["diameter"].as_f64().unwrap() - 6.0).abs() < 0.01, "{info}");
+    assert!((info["length"].as_f64().unwrap() - ARC).abs() < 0.05, "{info}");
+}
+
+#[test]
+fn a_bent_hole_is_made_wider() {
+    for params in [
+        json!({"mode":"resize","diameter":8.0}),
+        json!({"mode":"clearance","clearance":2.0}),
+    ] {
+        let (cut, side, top) = resized(params).0.unwrap();
+        // a bar of radius 4 along the path, a little less as it is drawn in straight steps
+        assert!((cut - PI * 16.0 * ARC).abs() < 8.0, "{cut}");
+        assert!((side - (400.0 - PI * 16.0)).abs() < 0.3, "the +X face has {side} mm2");
+        assert!((top - (400.0 - PI * 16.0)).abs() < 0.3, "the top has {top} mm2");
+    }
+}
+
+#[test]
+fn a_bent_hole_is_made_narrower_and_filled() {
+    let (cut, side, top) = resized(json!({"mode":"resize","diameter":4.0})).0.unwrap();
+    assert!((cut - PI * 4.0 * ARC).abs() < 2.0, "{cut}");
+    assert!((side - (400.0 - PI * 4.0)).abs() < 0.1, "the +X face has {side} mm2");
+    assert!((top - (400.0 - PI * 4.0)).abs() < 0.1, "the top has {top} mm2");
+    // filled: the box again, with both faces whole
+    let (cut, side, top) = resized(json!({"mode":"fill"})).0.unwrap();
+    assert!(cut.abs() < 0.05, "{cut}");
+    assert!(
+        (side - 400.0).abs() < 0.01 && (top - 400.0).abs() < 0.01,
+        "{side} {top}"
+    );
+}
+
+#[test]
+fn a_bent_hole_cannot_be_wider_than_its_bend() {
+    let e = resized(json!({"mode":"resize","diameter":25.0})).0.unwrap_err();
+    assert!(e.starts_with("This hole bends too tightly for that size."), "{e}");
+}

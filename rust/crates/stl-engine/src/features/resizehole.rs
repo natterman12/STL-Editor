@@ -149,7 +149,7 @@ fn resizehole(
     }
     let mut out = s.clone();
     for (c, d) in cyls.iter().zip(&targets) {
-        out = resize_round(&out, c, *d, fill);
+        out = resize_round(&out, c, *d, fill)?;
     }
     if out.is_empty() {
         return Err(FeatureError("The result is empty.".into()));

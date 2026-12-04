@@ -1,7 +1,8 @@
 //! Round holes and pins: find the triangle nearest a click and recognise the cylinder around
 //! it (1.x `meshtools.nearest_triangle` / `fit_cylinder`).
 
-use std::collections::VecDeque;
+use std::cmp::Reverse;
+use std::collections::{BinaryHeap, VecDeque};
 
 use crate::MeshError;
 use crate::refs::fit_circle;
@@ -23,6 +24,28 @@ pub struct Cylinder {
     pub kind: CylKind,
     pub tris: Vec<usize>,
     pub cover: f64,
+    /// Set for a hole or pin that follows a curve (a sweep): `center` is then the start of
+    /// its path, `axis` points to the other end, and `z1 - z0` is the length along the path.
+    pub bend: Option<Bend>,
+}
+
+/// The path down the middle of a bent hole or pin.
+#[derive(Debug, Clone)]
+pub struct Bend {
+    pub path: Vec<[f64; 3]>,
+    /// The start and the end of the path.
+    pub ends: [BendEnd; 2],
+}
+
+#[derive(Debug, Clone)]
+pub struct BendEnd {
+    /// The way the path runs on past this end.
+    pub tangent: [f64; 3],
+    /// The flat face the wall stops on, when its rim is flat: the face's normal, pointing the
+    /// way of `tangent`. The face passes through the path's end.
+    pub plane: Option<[f64; 3]>,
+    /// How far the wall reaches past the path's end (nothing where the end is square).
+    pub reach: f64,
 }
 
 type V3 = [f64; 3];
@@ -51,6 +74,70 @@ fn cross(a: V3, b: V3) -> V3 {
 fn unit(a: V3) -> V3 {
     let n = dot(a, a).sqrt();
     if n == 0.0 { a } else { [a[0] / n, a[1] / n, a[2] / n] }
+}
+
+fn add(a: V3, b: V3) -> V3 {
+    [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
+}
+
+fn mul(a: V3, k: f64) -> V3 {
+    [a[0] * k, a[1] * k, a[2] * k]
+}
+
+fn len(a: V3) -> f64 {
+    dot(a, a).sqrt()
+}
+
+/// How far `q` is from the line of points `path`.
+pub fn dist_to_path(path: &[[f64; 3]], q: [f64; 3]) -> f64 {
+    let mut best = f64::INFINITY;
+    for w in path.windows(2) {
+        let d = sub(w[1], w[0]);
+        let l2 = dot(d, d);
+        let t = if l2 > 0.0 {
+            (dot(sub(q, w[0]), d) / l2).clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        best = best.min(len(sub(q, add(w[0], mul(d, t)))));
+    }
+    best
+}
+
+/// The direction `pts` sets off in, read over a stretch about `span` long so that one uneven
+/// point doesn't tilt it, and carried back to the first point the way the path is turning.
+fn start_dir(pts: &[V3], span: f64) -> V3 {
+    // the first point at least half a span on, and the first a whole span on
+    let mut run = 0.0;
+    let (mut i1, mut i2) = (0, 0);
+    for k in 1..pts.len() {
+        run += len(sub(pts[k], pts[k - 1]));
+        if i1 == 0 {
+            if run >= span / 2.0 {
+                i1 = k;
+            }
+        } else if run >= span {
+            i2 = k;
+            break;
+        }
+    }
+    if i1 == 0 {
+        return unit(sub(pts[pts.len() - 1], pts[0]));
+    }
+    let d0 = sub(pts[i1], pts[0]);
+    if i2 == 0 {
+        return unit(d0);
+    }
+    let d1 = sub(pts[i2], pts[i1]);
+    let (l0, l1) = (len(d0), len(d1));
+    let (u0, u1) = (unit(d0), unit(d1));
+    unit(sub(u0, mul(sub(u1, u0), l0 / (l0 + l1))))
+}
+
+/// The directions a path runs at its start and at its end.
+pub fn end_dirs(path: &[[f64; 3]], span: f64) -> ([f64; 3], [f64; 3]) {
+    let back: Vec<V3> = path.iter().rev().copied().collect();
+    (start_dir(path, span), mul(start_dir(&back, span), -1.0))
 }
 
 /// The square of the distance from `q` to the triangle `a b c` (Ericson, Real-Time Collision
@@ -178,6 +265,17 @@ fn msg(s: &str) -> MeshError {
 /// few sides (eight sides turn 45 degrees from one to the next).
 const SMOOTH: f64 = 35.0;
 const COARSE: f64 = 50.0;
+
+/// One rim of a bent wall: where it stops on a face.
+struct Rim {
+    root: usize,
+    length: f64,
+    /// The middle of the rim.
+    mid: V3,
+    /// How far along the path it is.
+    along: f64,
+    points: Vec<usize>,
+}
 
 /// A mesh prepared for finding round holes and pins: triangle normals, areas and neighbours
 /// are worked out once, then any number of holes can be fitted.
@@ -365,6 +463,312 @@ impl<'a> Fitter<'a> {
             kind,
             tris: region,
             cover,
+            bend: None,
+        })
+    }
+
+    /// Is this set of triangles the wall of a round hole or pin that follows a curve, as a
+    /// sweep cuts? The path down its middle is found from the wall: every point of a round wall
+    /// is one radius from the path, straight along the wall's normal.
+    fn fit_bend(&self, region: &[usize]) -> Option<Cylinder> {
+        let (v, f) = (self.v, self.f);
+        if region.len() < 12 {
+            return None;
+        }
+        let mut vi: Vec<u32> = region.iter().flat_map(|&i| f[i]).collect();
+        vi.sort_unstable();
+        vi.dedup();
+        let local = |g: u32| vi.binary_search(&g).unwrap_or(0);
+        let n = vi.len();
+        let q: Vec<V3> = vi.iter().map(|&i| p(v, i)).collect();
+        let mut vn = vec![[0.0; 3]; n];
+        let mut edges: Vec<(usize, usize)> = Vec::with_capacity(region.len() * 3);
+        for &i in region {
+            let t = f[i].map(local);
+            for k in t {
+                vn[k] = add(vn[k], mul(self.nrm[i], self.area[i]));
+            }
+            for (a, b) in [(t[0], t[1]), (t[1], t[2]), (t[2], t[0])] {
+                edges.push((a.min(b), a.max(b)));
+            }
+        }
+        for x in vn.iter_mut() {
+            *x = unit(*x);
+        }
+        edges.sort_unstable();
+        // the rim: edges with the wall on one side only
+        let mut rim: Vec<(usize, usize)> = Vec::new();
+        let mut uniq: Vec<(usize, usize)> = Vec::new();
+        let mut k = 0;
+        while k < edges.len() {
+            let mut j = k + 1;
+            while j < edges.len() && edges[j] == edges[k] {
+                j += 1;
+            }
+            if j - k == 1 {
+                rim.push(edges[k]);
+            }
+            uniq.push(edges[k]);
+            k = j;
+        }
+        // the radius that brings neighbouring points to the same place on the path; its sign
+        // says which side of the wall the path is on
+        let (mut num, mut den) = (0.0, 0.0);
+        for &(a, b) in &uniq {
+            let dn = sub(vn[a], vn[b]);
+            num -= dot(sub(q[a], q[b]), dn);
+            den += dot(dn, dn);
+        }
+        if den < 1e-9 {
+            return None;
+        }
+        let r_signed = num / den;
+        let r0 = r_signed.abs();
+        if r0 < 0.05 {
+            return None;
+        }
+        let kind = if r_signed > 0.0 { CylKind::Hole } else { CylKind::Pin };
+        let c: Vec<V3> = (0..n).map(|i| add(q[i], mul(vn[i], r_signed))).collect();
+        // how far along the path each point is: the shortest way through the wall, measured
+        // between the path points (going round the wall costs nothing)
+        let mut nb: Vec<Vec<(usize, f64)>> = vec![Vec::new(); n];
+        for &(a, b) in &uniq {
+            let d = len(sub(c[a], c[b]));
+            nb[a].push((b, d));
+            nb[b].push((a, d));
+        }
+        let walk = |from: usize| -> Vec<f64> {
+            let mut d = vec![f64::INFINITY; n];
+            let mut heap = BinaryHeap::new();
+            d[from] = 0.0;
+            heap.push(Reverse((0u64, from)));
+            while let Some(Reverse((bits, i))) = heap.pop() {
+                if f64::from_bits(bits) > d[i] {
+                    continue;
+                }
+                for &(j, w) in &nb[i] {
+                    let nd = d[i] + w;
+                    if nd < d[j] {
+                        d[j] = nd;
+                        heap.push(Reverse((nd.to_bits(), j)));
+                    }
+                }
+            }
+            d
+        };
+        let far = |d: &[f64]| {
+            let mut best = 0;
+            for (i, x) in d.iter().enumerate() {
+                if x.is_finite() && *x > d[best] {
+                    best = i;
+                }
+            }
+            best
+        };
+        let s = walk(far(&walk(0)));
+        let total = s[far(&s)];
+        if total < r0 {
+            return None;
+        }
+        // the path: the points averaged in short steps along it
+        let w = (r0 / 8.0).max(total / 600.0);
+        // points in step with each other (a ring of the wall) stay together; a spread-out wall
+        // is cut into steps `w` long
+        let mut order: Vec<usize> = (0..n).filter(|&i| s[i].is_finite()).collect();
+        order.sort_by(|&a, &b| s[a].partial_cmp(&s[b]).unwrap_or(std::cmp::Ordering::Equal));
+        let mut members: Vec<Vec<usize>> = Vec::new();
+        let (mut from, mut prev) = (f64::NEG_INFINITY, f64::NEG_INFINITY);
+        for i in order {
+            if s[i] - prev > w / 4.0 || s[i] - from > w {
+                members.push(Vec::new());
+                from = s[i];
+            }
+            prev = s[i];
+            if let Some(m) = members.last_mut() {
+                m.push(i);
+            }
+        }
+        let rough: Vec<V3> = members
+            .iter()
+            .map(|m| mul(m.iter().fold([0.0; 3], |a, &i| add(a, c[i])), 1.0 / m.len() as f64))
+            .collect();
+        let np = rough.len();
+        if np < 3 {
+            return None;
+        }
+        // each step again from the wall's own points there, as the middle of the circle they
+        // lie on: that doesn't lean on the normals. `ex` is carried along so angles round the
+        // path mean the same from step to step.
+        let mut pts = rough.clone();
+        let mut radii: Vec<f64> = Vec::new();
+        let mut around: Vec<[bool; 12]> = Vec::with_capacity(np);
+        let mut ex = [0.0; 3];
+        for k in 0..np {
+            let t = unit(sub(rough[(k + 1).min(np - 1)], rough[k.saturating_sub(1)]));
+            ex = sub(ex, mul(t, dot(ex, t)));
+            if len(ex) < 1e-6 {
+                let rf = if t[0].abs() < 0.9 {
+                    [1.0, 0.0, 0.0]
+                } else {
+                    [0.0, 1.0, 0.0]
+                };
+                ex = cross(t, rf);
+            }
+            ex = unit(ex);
+            let ey = cross(t, ex);
+            let p2: Vec<[f64; 2]> = members[k]
+                .iter()
+                .map(|&i| {
+                    let d = sub(q[i], rough[k]);
+                    [dot(d, ex), dot(d, ey)]
+                })
+                .collect();
+            let mut bins = [false; 12];
+            for a in &p2 {
+                let ang = a[1].atan2(a[0]) + std::f64::consts::PI;
+                bins[((ang / std::f64::consts::TAU * 12.0) as usize).min(11)] = true;
+            }
+            around.push(bins);
+            if p2.len() >= 6 && bins.iter().filter(|b| **b).count() >= 6 {
+                let (cx, cy, r) = fit_circle(&p2);
+                if r > 0.5 * r0 && r < 1.5 * r0 && cx.hypot(cy) < 0.5 * r0 {
+                    pts[k] = add(rough[k], add(mul(ex, cx), mul(ey, cy)));
+                    radii.push(r);
+                }
+            }
+        }
+        // how much of the way round the wall goes, over stretches about a radius long
+        let mut covers: Vec<f64> = around
+            .chunks(8)
+            .map(|g| (0..12).filter(|&b| g.iter().any(|x| x[b])).count() as f64 / 12.0)
+            .collect();
+        covers.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+        let cover = percentile(&covers, 50.0);
+        if cover < 0.5 {
+            return None;
+        }
+        radii.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+        let radius = if radii.is_empty() { r0 } else { percentile(&radii, 50.0) };
+        // the rims at the two ends: the middle of a rim is on the path, and exactly on the
+        // face the wall stops at
+        let mut root: Vec<usize> = (0..n).collect();
+        fn find(root: &mut [usize], mut i: usize) -> usize {
+            while root[i] != i {
+                root[i] = root[root[i]];
+                i = root[i];
+            }
+            i
+        }
+        for &(a, b) in &rim {
+            let (ra, rb) = (find(&mut root, a), find(&mut root, b));
+            root[ra] = rb;
+        }
+        let mut rims: Vec<Rim> = Vec::new();
+        for &(a, b) in &rim {
+            let r = find(&mut root, a);
+            let l = len(sub(q[a], q[b]));
+            let k = match rims.iter().position(|x| x.root == r) {
+                Some(k) => k,
+                None => {
+                    rims.push(Rim {
+                        root: r,
+                        length: 0.0,
+                        mid: [0.0; 3],
+                        along: 0.0,
+                        points: Vec::new(),
+                    });
+                    rims.len() - 1
+                }
+            };
+            let e = &mut rims[k];
+            e.length += l;
+            e.mid = add(e.mid, mul(add(q[a], q[b]), l / 2.0));
+            e.along += (s[a] + s[b]) / 2.0 * l;
+            e.points.extend([a, b]);
+        }
+        rims.retain(|e| e.length > 0.0);
+        for e in rims.iter_mut() {
+            e.mid = mul(e.mid, 1.0 / e.length);
+            e.along /= e.length;
+            e.points.sort_unstable();
+            e.points.dedup();
+        }
+        let by = |a: &&Rim, b: &&Rim| a.along.partial_cmp(&b.along).unwrap_or(std::cmp::Ordering::Equal);
+        let first = rims.iter().filter(|e| e.along < 3.0 * w).min_by(by);
+        let last = rims
+            .iter()
+            .filter(|e| e.along > total - 3.0 * w && first.is_none_or(|a| a.root != e.root))
+            .max_by(by);
+        let mut path: Vec<V3> = Vec::with_capacity(pts.len() + 2);
+        for x in pts {
+            if path.last().is_none_or(|l| len(sub(x, *l)) >= w / 2.0) {
+                path.push(x);
+            }
+        }
+        if let Some(e) = first {
+            let keep = path.iter().position(|x| len(sub(*x, e.mid)) >= w).unwrap_or(path.len());
+            path.drain(..keep);
+            path.insert(0, e.mid);
+        }
+        if let Some(e) = last {
+            while path.len() > 1 && len(sub(path[path.len() - 1], e.mid)) < w {
+                path.pop();
+            }
+            path.push(e.mid);
+        }
+        if path.len() < 3 {
+            return None;
+        }
+        // is the wall one radius from the path all the way?
+        let mut dev: Vec<f64> = q.iter().map(|x| (dist_to_path(&path, *x) - radius).abs()).collect();
+        dev.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+        if percentile(&dev, 90.0) > 0.05_f64.max(0.04 * radius) {
+            return None;
+        }
+        let (d0, d1) = end_dirs(&path, radius);
+        let end = |e: Option<&Rim>, at: V3, tangent: V3| -> BendEnd {
+            let Some(e) = e else {
+                return BendEnd {
+                    tangent,
+                    plane: None,
+                    reach: 0.0,
+                };
+            };
+            let mut m = [[0.0; 3]; 3];
+            for &i in &e.points {
+                let d = sub(q[i], at);
+                for r in 0..3 {
+                    for c in 0..3 {
+                        m[r][c] += d[r] * d[c];
+                    }
+                }
+            }
+            let nrm = eigh(m).1[0];
+            let tol = 0.005_f64.max(0.002 * radius);
+            let flat = e.points.iter().all(|&i| dot(sub(q[i], at), nrm).abs() <= tol);
+            let facing = dot(nrm, tangent);
+            let plane = (flat && facing.abs() >= 0.3).then(|| if facing < 0.0 { mul(nrm, -1.0) } else { nrm });
+            let reach = e
+                .points
+                .iter()
+                .map(|&i| dot(sub(q[i], at), tangent))
+                .fold(0.0, f64::max);
+            BendEnd { tangent, plane, reach }
+        };
+        let ends = [end(first, path[0], mul(d0, -1.0)), end(last, path[path.len() - 1], d1)];
+        let length: f64 = path.windows(2).map(|x| len(sub(x[1], x[0]))).sum();
+        let mut tris = region.to_vec();
+        tris.sort_unstable();
+        Some(Cylinder {
+            center: path[0],
+            axis: unit(sub(path[path.len() - 1], path[0])),
+            radius,
+            z0: 0.0,
+            z1: length,
+            kind,
+            tris,
+            cover,
+            bend: Some(Bend { path, ends }),
         })
     }
 
@@ -394,9 +798,12 @@ impl<'a> Fitter<'a> {
         let mut seen = vec![false; self.f.len()];
         let region = self.grow(tri, max_angle, &mut seen, &|_| true);
         let wall = self.wall_only(&region, tri, max_angle);
-        match self.fit_region(region) {
+        match self.fit_region(region.clone()) {
             Ok(c) => Ok(c),
-            Err(e) => wall.and_then(|w| self.fit_region(w).ok()).ok_or(e),
+            Err(e) => wall
+                .and_then(|w| self.fit_region(w).ok())
+                .or_else(|| self.fit_bend(&region))
+                .ok_or(e),
         }
     }
 
@@ -441,6 +848,7 @@ impl<'a> Fitter<'a> {
                         });
                         seed.and_then(|t| self.wall_only(&region, t, angle))
                             .and_then(|w| self.fit_region(w).ok())
+                            .or_else(|| self.fit_bend(&region))
                     }
                 };
                 if let Some(c) = found {
@@ -610,5 +1018,78 @@ mod tests {
             .map(|c| (c.radius * 2.0 * 100.0).round() / 100.0)
             .collect();
         assert_eq!(holes, vec![4.0, 4.0, 6.0]);
+    }
+
+    /// The wall of a round hole of radius `r` that follows a quarter circle of radius `big`
+    /// in the XZ plane, from (big, 0, 0) pointing up to (0, 0, big). `outward`: the wall of a pin.
+    fn elbow(r: f64, big: f64, steps: usize, n: usize, outward: bool) -> (Vec<[f32; 3]>, Vec<[u32; 3]>) {
+        let mut v = Vec::new();
+        for i in 0..=steps {
+            let a = i as f64 / steps as f64 * std::f64::consts::FRAC_PI_2;
+            for k in 0..n {
+                let b = k as f64 / n as f64 * std::f64::consts::TAU;
+                let d = big + r * b.cos();
+                v.push([(d * a.cos()) as f32, (r * b.sin()) as f32, (d * a.sin()) as f32]);
+            }
+        }
+        let mut f = Vec::new();
+        for i in 0..steps {
+            for k in 0..n {
+                let k2 = (k + 1) % n;
+                let (a, b, c, d) = (
+                    (i * n + k) as u32,
+                    (i * n + k2) as u32,
+                    ((i + 1) * n + k2) as u32,
+                    ((i + 1) * n + k) as u32,
+                );
+                if outward {
+                    f.push([a, b, c]);
+                    f.push([a, c, d]);
+                } else {
+                    f.push([a, c, b]);
+                    f.push([a, d, c]);
+                }
+            }
+        }
+        (v, f)
+    }
+
+    #[test]
+    fn a_bent_hole_is_followed_along_its_curve() {
+        for outward in [true, false] {
+            let (v, f) = elbow(3.0, 10.0, 24, 48, outward);
+            let c = fit_cylinder(&v, &f, 100, 35.0).unwrap();
+            let bend = c.bend.as_ref().expect("a bent hole");
+            assert!((c.radius - 3.0).abs() < 0.01, "{}", c.radius);
+            // a quarter of a circle of radius 10, a little less as it is drawn in straight steps
+            let arc = 10.0 * std::f64::consts::FRAC_PI_2;
+            assert!((c.z1 - c.z0 - arc).abs() < 0.05, "{}", c.z1 - c.z0);
+            for q in &bend.path {
+                assert!(q[1].abs() < 1e-3 && (q[0].hypot(q[2]) - 10.0).abs() < 0.02, "{q:?}");
+            }
+            // the ends are square to the faces they stop on, whichever end the path starts at
+            let mut ends = [bend.ends[0].clone(), bend.ends[1].clone()];
+            if bend.path[0][2] > 5.0 {
+                ends.swap(0, 1);
+            }
+            assert!(ends[0].tangent[2] < -0.9999, "{:?}", ends[0].tangent);
+            assert!(ends[1].tangent[0] < -0.9999, "{:?}", ends[1].tangent);
+            assert!(ends[0].plane.is_some_and(|n| n[2] < -0.9999));
+            assert!(ends[1].plane.is_some_and(|n| n[0] < -0.9999));
+            assert!(ends.iter().all(|e| e.reach < 0.01));
+            assert_eq!(c.kind == CylKind::Pin, outward);
+        }
+    }
+
+    #[test]
+    fn half_a_bent_pipe_is_not_a_hole() {
+        let (v, f) = elbow(3.0, 10.0, 24, 48, true);
+        let half: Vec<[u32; 3]> = f
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| (i / 2) % 48 < 20)
+            .map(|(_, t)| *t)
+            .collect();
+        assert!(fit_cylinder(&v, &half, 100, 35.0).is_err());
     }
 }

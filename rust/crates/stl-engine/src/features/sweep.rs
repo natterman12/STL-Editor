@@ -33,7 +33,7 @@ const OVERSHOOT: f64 = 0.01;
 /// The profile `lp` (in the frame `x_s`, `y_s`, `n_s` of its sketch, already moved so the path
 /// start is its origin) carried along the points `p3`. `t0` and `t1` are the directions the
 /// path leaves its first point and arrives at its last: the two ends are square to them.
-fn tube(
+pub(crate) fn tube(
     lp: &[[f64; 2]],
     p3: &[Vec3],
     t0: Vec3,

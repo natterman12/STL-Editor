@@ -96,6 +96,10 @@ pub fn u_str(mm: f64, inch: bool) -> String {
 
 /// Is `pt` on the wall of `cyl`?
 fn on_wall(cyl: &Cylinder, pt: [f64; 3]) -> bool {
+    if let Some(bend) = &cyl.bend {
+        let tol = 0.1_f64.max(0.06 * cyl.radius);
+        return (stl_mesh::fit::dist_to_path(&bend.path, pt) - cyl.radius).abs() <= tol;
+    }
     let ax = cyl.axis;
     let h = pt[0] * ax[0] + pt[1] * ax[1] + pt[2] * ax[2];
     let r = [
@@ -128,6 +132,7 @@ pub fn feed_pick(f: &Field, values: &mut Values, hit: &Hit, ctx: &Ctx) -> PickOu
     };
     let pin = cyl.kind == CylKind::Pin;
     let what = if pin { "Pin" } else { "Hole" };
+    let bent = cyl.bend.is_some();
     let diameter = ((2.0 * cyl.radius) * 1e3).round() / 1e3;
     let length = ((cyl.z1 - cyl.z0) * 1e3).round() / 1e3;
     // holes are changed on one part at a time: a click on another part starts over
@@ -148,7 +153,11 @@ pub fn feed_pick(f: &Field, values: &mut Values, hit: &Hit, ctx: &Ctx) -> PickOu
     } else {
         // app.js: `${what} Ø${U.str(cyl.diameter)} × ${U.str(cyl.length)} deep`
         list.push(serde_json::json!({
-            "label": format!("{what} Ø{} × {} deep", u_str(diameter, ctx.inch), u_str(length, ctx.inch)),
+            "label": if bent {
+                format!("Bent {} Ø{} × {} long", what.to_lowercase(), u_str(diameter, ctx.inch), u_str(length, ctx.inch))
+            } else {
+                format!("{what} Ø{} × {} deep", u_str(diameter, ctx.inch), u_str(length, ctx.inch))
+            },
             "d": diameter,
             "kind": if pin { "pin" } else { "hole" },
         }));
