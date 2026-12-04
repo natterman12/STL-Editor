@@ -358,11 +358,14 @@ holes for 1.75 mm filament (good for thin shells like helmets), 6×3 magnet pock
 dovetail (2.0), or none. *How many* (2.0) sets the number on each seam.
 "Smart cut positions" moves each seam to where the part is thinnest.
 
-**Fit Test** (Print tab): builds one plate with a row of pegs and matching holes so you can see
-which clearance your printer needs. Set the peg diameter, the first clearance, the step and how
-many pairs (for example start 0.05 mm, step 0.05 mm, count 6 → 0.05 to 0.30 mm), plus plate
-thickness and the gap between pairs. Each hole is wider than the peg by that pair’s clearance.
-Print the plate, try each peg in its hole, and use the loosest snug fit when you design press-fits.
+**Fit Test** (Print tab): shows which clearance your printer needs. It makes two parts: a plate
+with a row of holes, each a little wider than the last, and one loose peg with a six-sided grip.
+The clearance of each hole is cut into the plate in front of it (0.05, 0.10, ...). Set the peg
+diameter, the first clearance, the step and how many holes (for example start 0.05 mm, step
+0.05 mm, count 6 → 0.05 to 0.30 mm), plus the plate thickness and the gap between holes. Print
+both as they are laid out, try the peg in each hole, and read the number beside the loosest
+hole that is still snug: use that clearance when you design press-fits. (1.x made the pegs
+part of the plate and had no numbers.)
 
 **Thin-wall Check** (Print tab): finds walls, pins and ribs that are thinner than a minimum you
 set, because they may not print. Pick the body and type the "Minimum thickness" in mm (0.8 mm is

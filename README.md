@@ -76,7 +76,7 @@ The interface keeps your focus on the model: the part fills the window, with a f
   - **Reference:** Plane (Offset Plane, Plane at Angle, 3-Point Plane, Midplane; any flat face works as a plane too) · Parameters (name values like `width = 40`, `height = width/4 + 5` and use them in any number; change one and the whole timeline rebuilds)
 - **PRINT:**
   - **Position:** Lay Flat (click a face, or let it pick the most stable side) · Move · Rotate · Scale (with on-part handles; rotated parts land on the bed)
-  - **Fit:** Fit to Bed (pick your printer and big parts are cut into pieces that fit, with pins, pin holes, filament dowels or magnet pockets at every seam; smart cut positions put seams where the part is thinnest) · Plate Layout (sets the parts side by side on the bed) · Fit Test (a plate of pegs and holes that shows which clearance your printer needs)
+  - **Fit:** Fit to Bed (pick your printer and big parts are cut into pieces that fit, with pins, pin holes, filament dowels or magnet pockets at every seam; smart cut positions put seams where the part is thinnest) · Plate Layout (sets the parts side by side on the bed) · Fit Test (a plate of numbered holes and a loose peg that show which clearance your printer needs)
   - **Check:** Thin-wall Check (shows walls too thin to print well)
   - **Output:** Export (STL / 3MF / OBJ) · Send to Slicer *(desktop only)* (Bambu Studio, OrcaSlicer, PrusaSlicer)
 - **SUPPORTS:**

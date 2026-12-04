@@ -949,7 +949,7 @@ pub fn fittest() -> ToolDef {
             },
             Field {
                 key: "gap",
-                label: "Gap between pairs",
+                label: "Gap between holes",
                 kind: FieldKind::Number { unit: Some("mm") },
                 help: None,
                 placeholder: None,
@@ -957,7 +957,7 @@ pub fn fittest() -> ToolDef {
             },
         ],
         hint: Some(
-            "Makes one plate with pegs and matching holes at stepped clearances (e.g. 0.05 to 0.30 mm). Print it, try each peg in its hole, and use the loosest snug fit as your printer’s clearance",
+            "Makes a plate of holes, each a little wider than the last (e.g. 0.05 to 0.30 mm) with that clearance cut into the plate beside it, and one loose peg. Print both, try the peg in each hole, and use the number beside the loosest snug one as your printer’s clearance",
         ),
         extra: None,
         flags: ToolFlags::default(),

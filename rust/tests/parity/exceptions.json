@@ -522,5 +522,64 @@
         }
       ]
     }
+  },
+  "fittest/fittest_ok": {
+    "reason": "Nathan 2026-12-04: Fit Test makes a plate of holes with each clearance cut into the plate beside its hole, and one loose peg as a second body. 1.x made the pegs part of the plate, so nothing could be tried in anything, and nothing said which hole was which.",
+    "expect": {
+      "bodies": [
+        {
+          "id": "f1",
+          "name": "Fit Test",
+          "solid": true,
+          "stats": {
+            "area": 2229.0938429813455,
+            "bbox_max": [
+              20.225000381469727,
+              11.274999618530273,
+              3.0
+            ],
+            "bbox_min": [
+              -20.225000381469727,
+              -11.274999618530273,
+              0.0
+            ],
+            "triangles": 1382,
+            "vertices": 776,
+            "volume": 2238.1675875535147,
+            "watertight": true
+          }
+        },
+        {
+          "id": "f1.peg",
+          "name": "Fit Test peg",
+          "solid": true,
+          "stats": {
+            "area": 547.1851418352968,
+            "bbox_max": [
+              7.5,
+              29.270191192626953,
+              8.0
+            ],
+            "bbox_min": [
+              -7.5,
+              16.279809951782227,
+              0.0
+            ],
+            "triangles": 404,
+            "vertices": 776,
+            "volume": 687.5143660068948,
+            "watertight": true
+          }
+        }
+      ],
+      "results": [
+        {
+          "error": null,
+          "id": "f1",
+          "info": "3 holes for the Ø8 mm peg, clearances 0.05, 0.1, 0.15 mm. Print both, try the peg in each hole, and read the number beside the loosest snug one.",
+          "warning": null
+        }
+      ]
+    }
   }
 }

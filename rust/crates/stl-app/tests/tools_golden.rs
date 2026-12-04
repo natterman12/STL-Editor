@@ -973,6 +973,32 @@ fn split_distance_is_the_one_difference() {
 /// open it; several holes, "all of this size" and a clearance are saved as `points`; a 1.x
 /// step opens with its one hole in the list.
 #[test]
+fn fit_test_panel() {
+    let (bodies, planes, sketches, features, selection) = fixture_data();
+    let ctx = fixture_ctx(&bodies, &planes, &sketches, &features, &selection);
+    let def = tool("fittest").unwrap();
+    let labels: Vec<&str> = def.fields.iter().map(|f| f.label).collect();
+    assert_eq!(
+        labels,
+        [
+            "Peg diameter",
+            "Clearance start",
+            "Clearance step",
+            "Count",
+            "Plate thickness",
+            "Gap between holes"
+        ]
+    );
+    assert!(def.hint.is_some_and(|h| h.contains("one loose peg")));
+    // the settings are saved as 1.x saved them
+    let v = (def.defaults)(&ctx);
+    assert_eq!(
+        (def.to_params)(&v, &ctx),
+        json!({"diameter": 8, "start": 0.05, "step": 0.05, "count": 6, "thickness": 3, "gap": 4})
+    );
+}
+
+#[test]
 fn resize_hole_panel() {
     let (bodies, planes, sketches, features, selection) = fixture_data();
     let ctx = fixture_ctx(&bodies, &planes, &sketches, &features, &selection);
@@ -1052,6 +1078,11 @@ fn tools_golden_all_41() {
         if *key == "resizehole" {
             // 2.0 (Nathan 2026-12-04): Resize Hole takes several holes, "all of this size" and a
             // clearance, so its panel is no longer 1.x's; checked in `resize_hole_panel`
+            continue;
+        }
+        if *key == "fittest" {
+            // 2.0 (Nathan 2026-12-04): Fit Test makes numbered holes and a loose peg, so its
+            // hint and one label are no longer 1.x's; checked in `fit_test_panel`
             continue;
         }
         let golden_path = parity_dir().join(format!("{key}.json"));
