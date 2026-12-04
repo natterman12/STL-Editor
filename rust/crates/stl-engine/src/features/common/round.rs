@@ -187,8 +187,10 @@ fn resize_bent(
             [0.0, 1.0, 0.0]
         };
         let x = unit(cross(n, rf));
+        // (tall enough for a ring that meets the face at a slant: its far corner stands
+        // out by the run past the end and by up to its own radius)
         let disc = Solid::cylinder(
-            ext[k] + 1.0,
+            ext[k] + r_out + 1.0,
             2.0 * r_out + ext[k] + 1.0,
             2.0 * r_out + ext[k] + 1.0,
             64,

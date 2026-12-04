@@ -225,12 +225,14 @@ fn a_slanted_bent_hole_is_resized() {
     assert!((info["diameter"].as_f64().unwrap() - 8.0).abs() < 0.02, "{info}");
     let s = st.bodies["f1"].solid.as_ref().unwrap();
     let (side, top) = faces(s);
-    let open = |deg: f64| PI * 25.0 / deg.to_radians().cos();
-    assert!((top - (1600.0 - open(1.33))).abs() < 0.5, "the top has {top} mm2");
+    // the faces are opened as a 10 mm sweep along the same path opens them
+    let (want_side, want_top) = faces(&swept_at(5.0));
+    assert!((top - want_top).abs() < 0.2, "the top has {top} mm2, not {want_top}");
     assert!(
-        (side - (1600.0 - open(17.58))).abs() < 0.6,
-        "the +X face has {side} mm2"
-    ); // filled, both faces are whole again
+        (side - want_side).abs() < 0.2,
+        "the +X face has {side} mm2, not {want_side}"
+    );
+    // filled, both faces are whole again
     let (st, res) = d.preview("resizehole", obj(json!({"body":"f1","points":[p],"mode":"fill"})), None);
     assert_eq!(res.error, None);
     let s = st.bodies["f1"].solid.as_ref().unwrap();
@@ -270,4 +272,53 @@ fn a_bent_hole_made_a_little_wider_leaves_nothing_behind() {
     let a0 =
         PI * 4.1 * 4.1 * 14.337208778404383 * (178.66778014613038_f64 + 107.59242456218162 - 360.0).abs().to_radians();
     assert!((cut - a0).abs() < 0.03 * a0, "{cut} against {a0}");
+}
+
+/// The same part with the hole swept at `r` from the start: what a resize should come to.
+fn swept_at(r: f64) -> stl_kernel::Solid {
+    let mut i = Document::new(Registry::builtin());
+    i.add_feature("primitive", obj(json!({"shape":"box","length":20.0,"width":80.0,"height":20.0,"plane":"XY","offset":[0,0,0],"rotate":[0,0,0],"anchor":"base","operation":"new","targets":[],"body_name":"Box"})), None).unwrap();
+    i.add_feature("sketch", obj(json!({"plane":{"origin":[0.0,0.0,19.999999999999996],"normal":[0.0,0.0,1.0],"xdir":[1.0,0.0,0.0],"label":"Face of Box","body":"f1"},"entities":[{"type":"circle","id":"c","cx":0.0,"cy":0.0,"r":r}],"refs":[],"constraints":[]})), None).unwrap();
+    i.add_feature("sketch", obj(json!({"plane":"XZ","entities":[{"type":"arc","id":"a","cx":14.333333333333337,"cy":19.66666666666667,"r":14.337208778404383,"a0":178.66778014613038,"a1":-107.59242456218162}],"refs":[],"constraints":[]})), None).unwrap();
+    i.add_feature(
+        "sweep",
+        obj(json!({"profile":"f2","path":"f3","operation":"cut","targets":[]})),
+        None,
+    )
+    .unwrap();
+    i.state.bodies["f1"].solid.as_ref().unwrap().clone()
+}
+
+/// Nathan 2026-12-04, after the first fix: "I filled the hole and there are still artifacts.
+/// There were still artifacts before I filled the hole." Resized, the part is the one the wider
+/// sweep would have made, with no skin on the lip of the slanted end; then filled, it is the
+/// plain box again, with no crumb left outside it.
+#[test]
+fn a_slanted_bent_hole_is_resized_then_filled_cleanly() {
+    let mut d = tilted_doc();
+    let at = json!([-1.2665, 3.7246, 17.2763]);
+    d.add_feature(
+        "resizehole",
+        obj(json!({"body":"f1","point":at,"diameter":8.2,"mode":"resize","measured":8.001,"kind":"hole"})),
+        None,
+    )
+    .unwrap();
+    let got = d.state.bodies["f1"].solid.as_ref().unwrap().clone();
+    let want = swept_at(4.1);
+    // (the two are faceted differently, which alone is a few hundredths of a mm3)
+    let left = got.difference(&want).volume();
+    assert!(left < 0.03, "{left} mm3 of the old wall is left");
+    assert!(
+        (got.surface_area() - want.surface_area()).abs() < 0.3,
+        "{} against {}",
+        got.surface_area(),
+        want.surface_area()
+    );
+    assert_eq!(got.decompose().len(), 1);
+    d.add_feature("resizehole", obj(json!({"body":"f1","point":at,"mode":"fill"})), None)
+        .unwrap();
+    let f = d.state.bodies["f1"].solid.as_ref().unwrap();
+    assert_eq!(f.decompose().len(), 1, "one piece");
+    assert!((f.volume() - 32000.0).abs() < 1e-3, "{}", f.volume());
+    assert!((f.surface_area() - 7200.0).abs() < 1e-3, "{}", f.surface_area());
 }

@@ -699,16 +699,120 @@ impl<'a> Fitter<'a> {
             .iter()
             .filter(|e| e.along > total - 3.0 * w && first.is_none_or(|a| a.root != e.root))
             .max_by(by);
-        let mut path: Vec<V3> = Vec::with_capacity(pts.len() + 2);
-        for x in pts {
-            if path.last().is_none_or(|l| len(sub(x, *l)) >= w / 2.0) {
-                path.push(x);
+        // The flat face a rim lies in (its normal), if it is flat.
+        let rim_plane = |e: &Rim| -> Option<V3> {
+            let mut m = [[0.0; 3]; 3];
+            for &i in &e.points {
+                let d = sub(q[i], e.mid);
+                for r in 0..3 {
+                    for c in 0..3 {
+                        m[r][c] += d[r] * d[c];
+                    }
+                }
+            }
+            let nrm = eigh(m).1[0];
+            let tol = 0.005_f64.max(0.002 * radius);
+            e.points
+                .iter()
+                .all(|&i| dot(sub(q[i], e.mid), nrm).abs() <= tol)
+                .then_some(nrm)
+        };
+        // A wall that stops on a slanted face reaches further on one side than the other. The
+        // steps read from that part of the wall are part-rings and land off the middle, and the
+        // middle of the rim itself is off too when the hole is curving there. So towards a flat
+        // end only the steps with wall all the way round count, and the path is carried on from
+        // them, along its own curve, to the face.
+        let whole: Vec<bool> = around.iter().map(|b| b.iter().filter(|x| **x).count() >= 11).collect();
+        let planes = [first.and_then(&rim_plane), last.and_then(&rim_plane)];
+        let lo = match planes[0] {
+            Some(_) => (0..np).find(|&k| whole[k] && whole.get(k + 1).copied().unwrap_or(false)),
+            None => Some(0),
+        };
+        let hi = match planes[1] {
+            Some(_) => (0..np).rev().find(|&k| whole[k] && k > 0 && whole[k - 1]),
+            None => Some(np - 1),
+        };
+        let (Some(lo), Some(hi)) = (lo, hi) else { return None };
+        if hi < lo + 2 {
+            return None;
+        }
+        let mut path: Vec<V3> = Vec::with_capacity(np + 8);
+        for x in &pts[lo..=hi] {
+            if path.last().is_none_or(|l| len(sub(*x, *l)) >= w / 2.0) {
+                path.push(*x);
             }
         }
-        // A wall that stops on a slanted face reaches further on one side than the other, and
-        // the steps read from that part-ring land past the face. The rim's middle is where the
-        // path ends: everything from the step nearest to it outwards goes, and the steps too
-        // close to it to give a direction.
+        // the path's last point, a point about `span` before it and one as far again
+        let back = |path: &[V3], span: f64| -> Option<(V3, V3, V3)> {
+            let n = path.len();
+            let (mut run, mut b) = (0.0, None);
+            for k in (0..n - 1).rev() {
+                run += len(sub(path[k + 1], path[k]));
+                if b.is_none() && run >= span {
+                    b = Some(path[k]);
+                } else if b.is_some() && run >= 2.0 * span {
+                    return Some((path[n - 1], b?, path[k]));
+                }
+            }
+            None
+        };
+        // carry the end of `path` on along the circle through its last stretch (a straight line
+        // when that stretch is straight) until it meets the plane through `on` with normal `nrm`
+        let carry_on = |path: &mut Vec<V3>, on: V3, nrm: V3| -> bool {
+            let Some((a, b, c)) = back(path, radius.max(3.0 * w)) else {
+                return false;
+            };
+            let side = |x: V3| dot(sub(x, on), nrm);
+            let (ab, bc) = (sub(a, b), sub(b, c));
+            let axis = cross(bc, ab);
+            let turn = len(axis) / (len(ab) * len(bc)).max(1e-12);
+            // the middle of the circle through c, b, a: where the bisectors of ab and bc meet
+            let middle = (turn > 1e-4).then(|| {
+                let ax = unit(axis);
+                let (m1, m2) = (mul(add(a, b), 0.5), mul(add(b, c), 0.5));
+                let (d1, d2) = (cross(ax, ab), cross(ax, bc));
+                // m1 + t d1 = m2 + u d2, solved across d2
+                let nrm2 = cross(ax, d2);
+                let t = dot(sub(m2, m1), nrm2) / dot(d1, nrm2);
+                (add(m1, mul(d1, t)), ax)
+            });
+            let step = |x: V3| -> V3 {
+                match middle {
+                    Some((o, ax)) => {
+                        let r = sub(x, o);
+                        let ang = (w / 2.0) / len(r).max(1e-9);
+                        add(o, add(mul(r, ang.cos()), mul(cross(ax, r), ang.sin())))
+                    }
+                    None => add(x, mul(unit(ab), w / 2.0)),
+                }
+            };
+            let s0 = side(a);
+            let mut x = a;
+            let mut added: Vec<V3> = Vec::new();
+            let most = ((8.0 * radius + 4.0 * w) / (w / 2.0)).ceil() as usize;
+            for _ in 0..most {
+                let y = step(x);
+                let (sx, sy) = (side(x), side(y));
+                if sy == 0.0 || (sy > 0.0) != (s0 > 0.0) {
+                    let t = if (sx - sy).abs() > 1e-15 { sx / (sx - sy) } else { 1.0 };
+                    let hit = add(x, mul(sub(y, x), t));
+                    for (k, p) in added.into_iter().enumerate() {
+                        // every other half step, as the rest of the path is spaced
+                        if k % 2 == 1 && len(sub(p, hit)) >= w / 2.0 {
+                            path.push(p);
+                        }
+                    }
+                    while path.len() > 1 && len(sub(path[path.len() - 1], hit)) < w / 2.0 {
+                        path.pop();
+                    }
+                    path.push(hit);
+                    return true;
+                }
+                added.push(y);
+                x = y;
+            }
+            false
+        };
         let nearest = |path: &[V3], mid: V3, range: std::ops::Range<usize>| {
             range
                 .min_by(|&a, &b| {
@@ -718,21 +822,29 @@ impl<'a> Fitter<'a> {
                 })
                 .unwrap_or(0)
         };
-        if let Some(e) = first {
-            let k = nearest(&path, e.mid, 0..path.len().div_ceil(3));
-            let keep = (k..path.len())
-                .find(|&i| len(sub(path[i], e.mid)) >= w)
-                .unwrap_or(path.len());
-            path.drain(..keep);
-            path.insert(0, e.mid);
-        }
         if let Some(e) = last {
-            let k = nearest(&path, e.mid, path.len() - path.len().div_ceil(3)..path.len());
-            path.truncate(k + 1);
-            while path.len() > 1 && len(sub(path[path.len() - 1], e.mid)) < w {
-                path.pop();
+            let done = planes[1].is_some_and(|n| carry_on(&mut path, e.mid, n));
+            if !done {
+                let k = nearest(&path, e.mid, path.len() - path.len().div_ceil(3)..path.len());
+                path.truncate(k + 1);
+                while path.len() > 1 && len(sub(path[path.len() - 1], e.mid)) < w {
+                    path.pop();
+                }
+                path.push(e.mid);
             }
-            path.push(e.mid);
+        }
+        if let Some(e) = first {
+            path.reverse();
+            let done = planes[0].is_some_and(|n| carry_on(&mut path, e.mid, n));
+            if !done {
+                let k = nearest(&path, e.mid, path.len() - path.len().div_ceil(3)..path.len());
+                path.truncate(k + 1);
+                while path.len() > 1 && len(sub(path[path.len() - 1], e.mid)) < w {
+                    path.pop();
+                }
+                path.push(e.mid);
+            }
+            path.reverse();
         }
         if path.len() < 3 {
             return None;
