@@ -241,3 +241,33 @@ fn a_slanted_bent_hole_is_resized() {
     );
     assert!((s.volume() - 32000.0).abs() < 0.5, "{}", s.volume());
 }
+
+/// Nathan's Resize Hole on that hole (2026-12-04, 8 to 8.2 mm: "weird artifacts left behind"):
+/// no skin of the old wall is left inside the new one.
+#[test]
+fn a_bent_hole_made_a_little_wider_leaves_nothing_behind() {
+    let mut d = tilted_doc();
+    let (st, res) = d.preview(
+        "resizehole",
+        obj(json!({"body":"f1","point":[-1.2665, 3.7246, 17.2763],"diameter":8.2,"mode":"resize","measured":8.001,"kind":"hole"})),
+        None,
+    );
+    assert_eq!(res.error, None);
+    let s = st.bodies["f1"].solid.as_ref().unwrap();
+    let (cx, cz, r) = (14.333333333333337_f64, 19.66666666666667_f64, 14.337208778404383_f64);
+    let m = s.to_mesh();
+    let mut nearest = f64::INFINITY;
+    for p in m.positions.chunks_exact(3) {
+        let (x, y, z) = (f64::from(p[0]), f64::from(p[1]), f64::from(p[2]));
+        nearest = nearest.min(((x - cx).hypot(z - cz) - r).hypot(y));
+    }
+    assert!(
+        nearest > 4.1 - 0.07,
+        "something is left {nearest} mm from the middle of the hole"
+    );
+    // one clean wall: the hole's volume is that of the wider bar (the arc is 20.43 long inside the part)
+    let cut = 32000.0 - s.volume();
+    let a0 =
+        PI * 4.1 * 4.1 * 14.337208778404383 * (178.66778014613038_f64 + 107.59242456218162 - 360.0).abs().to_radians();
+    assert!((cut - a0).abs() < 0.03 * a0, "{cut} against {a0}");
+}

@@ -529,3 +529,54 @@ fn features_are_listed_in_the_side_panel() {
     h.run_steps(2);
     assert_eq!(menu_rows(&h), ["Edit…", "Delete"]);
 }
+
+/// Nathan 2026-12-04: a row's menu is no wider than the Model Tree; the folders fold shut; and
+/// with the pin out the panel hides down to its title until the pointer is over it.
+#[test]
+fn the_side_panel_folds_pins_and_keeps_its_menu_narrow() {
+    let (mut h, _link) = app_harness_ex(Some(&project("basic.stlx")), egui::vec2(1280.0, 800.0));
+    let step = h
+        .state()
+        .timeline_view
+        .items
+        .iter()
+        .rfind(|i| i.kind != "sketch" && i.kind != "plane")
+        .cloned()
+        .expect("a feature");
+    let row = |h: &Harness<'_, StlApp>| {
+        h.query_by(|n| n.role() == egui::accesskit::Role::Label && n.value() == Some(step.label.clone()))
+            .map(|n| n.rect().center())
+    };
+    // the menu of a row
+    let at = row(&h).expect("the feature's row");
+    right_click(&mut h, at);
+    h.run_steps(2);
+    let w = h.get_by_label("Delete").rect().width();
+    assert!(w <= 232.0, "the menu's rows are {w} wide");
+    h.key_press(egui::Key::Escape);
+    h.run_steps(2);
+    // fold Features shut, and open it again
+    h.get_by_label("Collapse Features").click();
+    h.run_steps(2);
+    assert!(row(&h).is_none(), "the folder is shut");
+    assert!(h.query_by_label("Features").is_some(), "its title stays");
+    h.get_by_label("Expand Features").click();
+    h.run_steps(2);
+    assert!(row(&h).is_some());
+    // the pin out: only the title, until the pointer is over the panel
+    let title = h.get_by_label("Model Tree").rect().center();
+    h.get_by_label("Unpin Model Tree").click();
+    h.run_steps(2);
+    h.event(egui::Event::PointerMoved(egui::pos2(900.0, 500.0)));
+    h.run_steps(3);
+    assert!(h.query_by_label("Features").is_none(), "tucked away");
+    assert!(h.query_by_label("Model Tree").is_some());
+    h.event(egui::Event::PointerMoved(title));
+    h.run_steps(3);
+    assert!(h.query_by_label("Features").is_some(), "out again under the pointer");
+    h.get_by_label("Pin Model Tree").click();
+    h.run_steps(2);
+    h.event(egui::Event::PointerMoved(egui::pos2(900.0, 500.0)));
+    h.run_steps(3);
+    assert!(h.query_by_label("Features").is_some(), "pinned, it stays");
+}

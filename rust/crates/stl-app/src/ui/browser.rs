@@ -41,9 +41,120 @@ pub struct Browser {
     /// Narrow windows only: the browser drawer is open (1.x `html.browser-open`). Starts closed;
     /// it keeps its value if the window is widened and narrowed again, as in 1.x.
     pub drawer_open: bool,
+    /// The folders that are folded shut, by title ("Bodies", "Sketches"...).
+    pub closed: std::collections::BTreeSet<&'static str>,
+    /// The panel hides itself down to its title until the pointer is over it (the pin is out).
+    pub unpinned: bool,
+    /// The pin was clicked this frame: the app saves the new choice.
+    pub pin_changed: bool,
+    /// Where the panel was drawn last frame, to tell whether the pointer is over it.
+    last_rect: Option<egui::Rect>,
+    /// Unpinned and the pointer is elsewhere: only the title shows.
+    tucked: bool,
+}
+
+/// The pointer has to be this close to the hidden panel's title to bring it out, and may stray
+/// this far from the open panel before it hides again.
+const UNPIN_MARGIN: f32 = 8.0;
+
+/// The arrow in front of a folder's title: a click folds the folder shut or opens it again.
+fn fold_btn(ui: &mut Ui, tokens: &Tokens, closed: &mut std::collections::BTreeSet<&'static str>, title: &'static str) {
+    let open = !closed.contains(title);
+    let (r, resp) = ui.allocate_exact_size(egui::vec2(14.0, 14.0), egui::Sense::click());
+    resp.widget_info(|| {
+        egui::WidgetInfo::labeled(
+            egui::Role::Button,
+            true,
+            format!("{} {title}", if open { "Collapse" } else { "Expand" }),
+        )
+    });
+    let c = r.center();
+    let col = if resp.hovered() { tokens.text } else { tokens.muted };
+    let pts = if open {
+        vec![
+            c + egui::vec2(-3.5, -2.0),
+            c + egui::vec2(3.5, -2.0),
+            c + egui::vec2(0.0, 2.5),
+        ]
+    } else {
+        vec![
+            c + egui::vec2(-2.0, -3.5),
+            c + egui::vec2(2.5, 0.0),
+            c + egui::vec2(-2.0, 3.5),
+        ]
+    };
+    ui.painter()
+        .add(egui::Shape::convex_polygon(pts, col, egui::Stroke::NONE));
+    if resp.clicked() {
+        if open {
+            closed.insert(title);
+        } else {
+            closed.remove(title);
+        }
+    }
+}
+
+/// The pin at the right of the panel's title: in, the panel stays; out, it hides down to its
+/// title until the pointer comes back.
+fn pin_btn(ui: &mut Ui, tokens: &Tokens, state: &mut Browser) {
+    let (r, resp) = ui.allocate_exact_size(egui::vec2(16.0, 16.0), egui::Sense::click());
+    let tip = if state.unpinned {
+        "Pin the Model Tree so it stays open"
+    } else {
+        "Unpin the Model Tree: it hides until you point at it"
+    };
+    resp.widget_info(|| {
+        egui::WidgetInfo::labeled(
+            egui::Role::Button,
+            true,
+            if state.unpinned {
+                "Pin Model Tree"
+            } else {
+                "Unpin Model Tree"
+            },
+        )
+    });
+    let col = if resp.hovered() { tokens.text } else { tokens.muted };
+    let c = r.center();
+    let p = ui.painter();
+    let stroke = egui::Stroke::new(1.3, col);
+    if state.unpinned {
+        // lying on its side: not holding anything
+        p.line_segment([c + egui::vec2(-5.0, 0.0), c + egui::vec2(-1.0, 0.0)], stroke);
+        p.line_segment([c + egui::vec2(-1.0, -3.5), c + egui::vec2(-1.0, 3.5)], stroke);
+        p.rect_stroke(
+            egui::Rect::from_min_max(c + egui::vec2(-1.0, -2.0), c + egui::vec2(4.5, 2.0)),
+            0.0,
+            stroke,
+            egui::StrokeKind::Middle,
+        );
+    } else {
+        // upright, pushed in
+        p.rect_filled(
+            egui::Rect::from_min_max(c + egui::vec2(-2.0, -5.0), c + egui::vec2(2.0, 0.5)),
+            0.0,
+            col,
+        );
+        p.line_segment([c + egui::vec2(-3.5, 0.5), c + egui::vec2(3.5, 0.5)], stroke);
+        p.line_segment([c + egui::vec2(0.0, 0.5), c + egui::vec2(0.0, 5.0)], stroke);
+    }
+    if resp.clone().on_hover_text(tip).clicked() {
+        state.unpinned = !state.unpinned;
+        state.pin_changed = true;
+    }
 }
 
 impl Browser {
+    /// How many rows of the folder `title` to draw: all of them, or none when it is folded shut.
+    fn rows(&self, title: &'static str) -> usize {
+        if self.closed.contains(title) { 0 } else { usize::MAX }
+    }
+
+    /// The pin was clicked since the last call: `Some(pinned now)`.
+    pub fn take_pin_change(&mut self) -> Option<bool> {
+        std::mem::take(&mut self.pin_changed).then_some(!self.unpinned)
+    }
+
     pub fn with_rename(id: impl Into<String>, text: impl Into<String>) -> Self {
         Self {
             rename_id: Some(id.into()),
@@ -434,11 +545,15 @@ pub fn show(
             format!("{n} bod{}", if n > 1 { "ies" } else { "y" })
         };
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            pin_btn(ui, tokens, state);
             ui.push_id("browser_count", |ui| {
                 ui.label(RichText::new(count).color(tokens.muted).size(11.0))
             });
         });
     });
+    if state.tucked {
+        return;
+    }
     ui.add_space(4.0);
 
     egui::ScrollArea::vertical().show(ui, |ui| {
@@ -468,11 +583,12 @@ pub fn show(
         });
         ui.horizontal(|ui| {
             ui.set_min_width(row_w);
-            ui.add_space(8.0 + 14.0);
+            ui.add_space(8.0);
+            fold_btn(ui, tokens, &mut state.closed, "Bodies");
             ui.label(bold("Bodies", tokens.label, 12.0));
             row_tag(ui, &view.bodies.len().to_string(), tokens.muted, false);
         });
-        for (index, b) in view.bodies.iter().enumerate() {
+        for (index, b) in view.bodies.iter().enumerate().take(state.rows("Bodies")) {
             let selected = view.selection.contains(&b.id);
             body_row(
                 ui,
@@ -491,10 +607,11 @@ pub fn show(
         if !planes.is_empty() {
             ui.horizontal(|ui| {
                 ui.set_min_width(row_w);
-                ui.add_space(8.0 + 14.0);
+                ui.add_space(8.0);
+                fold_btn(ui, tokens, &mut state.closed, "Planes");
                 ui.label(bold("Planes", tokens.label, 12.0));
             });
-            for p in planes {
+            for p in planes.iter().take(state.rows("Planes")) {
                 let selected = view.selected_step == Some(p.id.as_str());
                 let pick = step_row(
                     ui, ctx, tokens, row_w, selected, "plane", &p.id, &p.name, !p.visible, None, commands,
@@ -512,7 +629,8 @@ pub fn show(
         if !params.is_empty() {
             ui.horizontal(|ui| {
                 ui.set_min_width(row_w);
-                ui.add_space(8.0 + 14.0);
+                ui.add_space(8.0);
+                fold_btn(ui, tokens, &mut state.closed, "Parameters");
                 let r = ui.add(egui::Label::new(bold("Parameters", tokens.label, 12.0)).sense(egui::Sense::click()));
                 row_tag(ui, &params.len().to_string(), tokens.muted, false);
                 if r.clicked() {
@@ -520,7 +638,7 @@ pub fn show(
                 }
             });
             // always expanded, `name = value` (1.x lists them under the folder); a click opens the table
-            for q in params {
+            for q in params.iter().take(state.rows("Parameters")) {
                 ui.horizontal(|ui| {
                     ui.add_space(8.0 + 14.0 * 2.0);
                     let colour = if q.error.is_some() { tokens.danger } else { tokens.text };
@@ -545,10 +663,11 @@ pub fn show(
         if !sketches.is_empty() {
             ui.horizontal(|ui| {
                 ui.set_min_width(row_w);
-                ui.add_space(8.0 + 14.0);
+                ui.add_space(8.0);
+                fold_btn(ui, tokens, &mut state.closed, "Sketches");
                 ui.label(bold("Sketches", tokens.label, 12.0));
             });
-            for s in sketches {
+            for s in sketches.iter().take(state.rows("Sketches")) {
                 // the whole row is the click target (spec 2.12): a click selects the sketch and
                 // highlights it in the viewport, a double-click edits it; the eye keeps its own click
                 let selected = view.selected_step == Some(s.id.as_str());
@@ -584,10 +703,11 @@ pub fn show(
             .collect();
         if !features.is_empty() {
             ui.horizontal(|ui| {
-                ui.add_space(8.0 + 14.0);
+                ui.add_space(8.0);
+                fold_btn(ui, tokens, &mut state.closed, "Features");
                 ui.label(bold("Features", tokens.label, 12.0));
             });
-            for f in features {
+            for f in features.into_iter().take(state.rows("Features")) {
                 // as a sketch row: a click selects the step, a double-click edits it, a right-click
                 // opens its menu
                 let selected = view.selected_step == Some(f.id.as_str());
@@ -737,7 +857,13 @@ pub fn show_panel(
     if !is_narrow(window) {
         // 240 wide in all, like `#browser` (220 + the 9 px margins + the 1 px borders). Not inside a
         // `ui.horizontal`: that gives its content one row of height and clips the tree.
-        Area::new(Id::unique("browser-panel"))
+        // unpinned, it shows only its title until the pointer is over it; it stays out while
+        // its Rename or Colour window is up
+        let over = ctx
+            .input(|i| i.pointer.latest_pos())
+            .is_some_and(|p| state.last_rect.is_some_and(|r| r.expand(UNPIN_MARGIN).contains(p)));
+        state.tucked = state.unpinned && !over && !state.is_editing();
+        let shown = Area::new(Id::unique("browser-panel"))
             .order(Order::Middle)
             .fixed_pos(ws.min + Vec2::new(8.0, 8.0))
             .show(ctx, |ui| {
@@ -747,6 +873,11 @@ pub fn show_panel(
                     show(ui, ctx, tokens, state, view, commands, events);
                 });
             });
+        state.last_rect = Some(shown.response.rect);
+        if state.unpinned {
+            // the pointer coming or going is noticed without waiting for another event
+            ctx.request_repaint_after(std::time::Duration::from_millis(120));
+        }
         return;
     }
 

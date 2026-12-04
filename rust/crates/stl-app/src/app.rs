@@ -173,6 +173,8 @@ pub struct StlApp {
 
 /// Setting keys of milestone 7.
 pub const CUT_TINT_KEY: &str = "cut_preview_tint";
+/// Whether the Model Tree stays open (its pin); off, it hides until the pointer is over it.
+pub const TREE_PINNED_KEY: &str = "model_tree_pinned";
 
 /// A short fingerprint of the history, to tell whether it changed since the last save.
 fn arr_empty(v: Option<&serde_json::Value>) -> bool {
@@ -409,6 +411,10 @@ impl StlApp {
             p.setting(crate::viewport::navigation::OrbitAround::KEY).as_deref(),
         );
         self.cut_tint_on = p.setting_json(CUT_TINT_KEY).and_then(|v| v.as_bool()).unwrap_or(true);
+        self.browser.unpinned = !p
+            .setting_json(TREE_PINNED_KEY)
+            .and_then(|v| v.as_bool())
+            .unwrap_or(true);
     }
 
     /// A sketch picked in the tree: select it and draw it in the selection colour (spec 2.12).
@@ -2507,6 +2513,10 @@ impl StlApp {
         };
         browser::show_panel(ctx, tk, ws, &mut self.browser, view, commands, events);
         // the Origin eye turns the three base planes on and off (app.js:2435)
+        if let Some(pinned) = self.browser.take_pin_change() {
+            self.platform
+                .set_setting_json(TREE_PINNED_KEY, serde_json::Value::Bool(pinned));
+        }
         if let Some(v) = self.browser.take_origin_toggle() {
             self.viewport.set_base_planes_visible(v);
         }

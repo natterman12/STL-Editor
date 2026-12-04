@@ -293,6 +293,11 @@ sit at the top of the model.
 **(2.0)** With nothing open, the start page offers **Open mesh…**, **Start with a box** and
 **Start blank** (an empty workspace, ready for a sketch).
 
+**(2.0)** In the Model Tree, click the small arrow in front of *Bodies*, *Sketches*, *Features* and the
+other headings to fold that list shut or open it again. Click the pin at the top right of the
+panel to unpin it: it then shrinks to its title and comes out when you point at it. Click the pin
+again to keep it open. The app remembers the pin.
+
 **(2.0)** Click a sketch, plane or feature in the Model Tree, or a step in the History bar, to select it:
 its row is highlighted and a sketch lights up in the view. Press `Delete` to delete it (`Ctrl+Z`
 brings it back), or right-click it for **Edit**, **Hide / Show** and **Delete**. `Esc` lets go

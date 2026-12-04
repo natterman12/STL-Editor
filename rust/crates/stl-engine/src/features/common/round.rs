@@ -137,12 +137,17 @@ fn resize_bent(
         return Ok(s.clone());
     }
     // the outside and the inside of the ring of material to add or to cut away
+    // The path is read back from the wall and can be a few hundredths of a millimetre out, more
+    // near an end that meets a face at a slant. So a wider hole is cut as the whole new bore
+    // (a ring would leave a skin of the old wall where the path is out), and added material
+    // reaches `lap` into the old wall so no gap is left between the two.
+    let lap = delta.max(0.1);
     let (r_out, r_in, cutting) = match (hole, fill, r1 < r0) {
-        (true, true, _) => (r0 + delta, 0.0, false),
-        (true, false, true) => (r0 + delta, r1, false),
-        (true, false, false) => (r1, (r0 - delta).max(0.0), true),
-        (false, _, true) => (r0 + delta + 0.5, r1, true),
-        (false, _, false) => (r1, (r0 - delta).max(0.0), false),
+        (true, true, _) => (r0 + lap, 0.0, false),
+        (true, false, true) => (r0 + lap, r1, false),
+        (true, false, false) => (r1, 0.0, true),
+        (false, _, true) => (r0 + lap + 0.5, r1, true),
+        (false, _, false) => (r1, (r0 - lap).max(0.0), false),
     };
     let room = tightest_turn(path, r0.max(0.5));
     if r_out >= 0.95 * room {

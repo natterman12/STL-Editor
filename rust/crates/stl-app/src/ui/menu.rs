@@ -98,6 +98,10 @@ pub enum MenuResult {
 }
 
 /// Draw the menu; call every frame while one is open.
+/// The inside width of a body's or a step's menu: with its margins and border, the 240 of the
+/// Model Tree panel.
+const TREE_MENU_WIDTH: f32 = 230.0;
+
 pub fn show(ctx: &egui::Context, tk: &Tokens, m: &mut OpenMenu) -> MenuResult {
     let mut result = MenuResult::None;
     let frame_no = ctx.cumulative_pass_nr();
@@ -116,6 +120,10 @@ pub fn show(ctx: &egui::Context, tk: &Tokens, m: &mut OpenMenu) -> MenuResult {
                 .show(ui, |ui| {
                     ui.spacing_mut().item_spacing = Vec2::ZERO;
                     ui.set_min_width(200.0);
+                    if matches!(m.tag.as_str(), "step" | "body") {
+                        // a row's menu in the Model Tree is no wider than the tree itself
+                        ui.set_max_width(TREE_MENU_WIDTH);
+                    }
                     rows(ui, tk, m, &mut result);
                 });
         });
@@ -153,7 +161,9 @@ fn rows(ui: &mut Ui, tk: &Tokens, m: &mut OpenMenu, result: &mut MenuResult) {
                     .painter()
                     .layout_no_wrap(text.to_uppercase(), egui::FontId::proportional(11.0), tk.muted);
                 let (r, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), g.size().y + 8.0), Sense::hover());
-                ui.painter().galley(r.min + Vec2::new(10.0, 4.0), g, tk.muted);
+                ui.painter()
+                    .with_clip_rect(r)
+                    .galley(r.min + Vec2::new(10.0, 4.0), g, tk.muted);
             }
             MenuItem::Item {
                 id,
