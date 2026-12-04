@@ -156,6 +156,7 @@ impl BrowserUi {
         let ctx = ui.ctx().clone();
         let view = BrowserView {
             selected_step: None,
+            steps: &[],
             doc_name: &self.doc_name,
             bodies: &self.bodies,
             selection: &self.selection,

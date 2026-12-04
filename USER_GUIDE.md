@@ -124,7 +124,7 @@ orbiting turns around the middle of your parts.
   other sketches show as small dots, even when those sketches are on a different plane. Move
   the pointer level with one (or straight above or below it) and a dotted guide line appears;
   click and the new point is tied to it, so it follows when you change the other sketch. Click
-  right on a dot to join to it. Hide a sketch in the Browser if you don't want its dots.
+  right on a dot to join to it. Hide a sketch in the Model Tree if you don't want its dots.
 - **Only the sketch's own grid shows** while a sketch is open; the bed grid is hidden.
 - **A sketch on a face follows the part.** If you later Move, Rotate or Mirror that body, the
   sketch goes with it.
@@ -284,12 +284,16 @@ that group's tools. Press `Ctrl+K` or `/` (or click the search box at the top ri
 to find any tool by name. In a narrow window the toolbar shrinks to icons, and anything that
 still doesn't fit goes under **»**.
 
-The model fills the whole window. The **Browser** (your bodies, sketches and parameters)
+The model fills the whole window. The **Browser** (called the **Model Tree** in 2.0: your
+bodies, sketches, parameters and, in 2.0, every feature such as an extrude or a sweep)
 floats at the top left, a tool's settings open in a panel at the top right, and the
 **History** bar along the bottom holds the timeline. The view buttons (Top, Front, Iso, Fit…)
 sit at the top of the model.
 
-**(2.0)** Click a sketch or plane in the Browser, or a step in the History bar, to select it:
+**(2.0)** With nothing open, the start page offers **Open mesh�**, **Start with a box** and
+**Start blank** (an empty workspace, ready for a sketch).
+
+**(2.0)** Click a sketch, plane or feature in the Model Tree, or a step in the History bar, to select it:
 its row is highlighted and a sketch lights up in the view. Press `Delete` to delete it (`Ctrl+Z`
 brings it back), or right-click it for **Edit**, **Hide / Show** and **Delete**. `Esc` lets go
 of it. A body works the same way: click to select, right-click for its menu, and `Delete` opens
@@ -312,7 +316,7 @@ doesn't cross itself. The profile starts at the path's first point and turns to 
 path, so draw it around the path's start. Sharp bends are mitred, so the corners stay square.
 Version 1 limits: no holes in the profiles, no guide curves, no closed paths (a ring or a loop).
 
-**Modify**: Resize Hole (click the wall of any round hole or pin, even in a downloaded STL: it's measured, then type a new diameter, pick a common size like *M3 heat-set insert* or *6 mm magnet*, or fill the hole. **(2.0)** Click several holes to change them in one step, and click one again to take it off the list. Tick **All of this size** to add every other hole on the part that measures the same as one you clicked. Set **Change** to **Tolerance** to change every picked hole by the same amount, whatever its size: a plus number makes the holes bigger, a minus number smaller. +0.2 mm is a common fix when holes print too tight. A hole that follows a curve, like one cut with Sweep, works the same way: click its wall), Offset Body (grow or shrink a whole part by a set distance, e.g. 0.2 mm for a tighter or looser fit), Hole (simple, counterbore, countersink, nut trap; click several points; presets for
+**Modify**: Resize Hole (click the wall of any round hole or pin, even in a downloaded STL: it's measured, then type a new diameter, pick a common size like *M3 heat-set insert* or *6 mm magnet*, or fill the hole. **(2.0)** Click several holes to change them in one step, and click one again to take it off the list. Tick **All of this size** to add every other hole on the part that measures the same as one you clicked. Set **Change** to **Tolerance +/-** to change every picked hole by the same amount, whatever its size: a plus number makes the holes bigger, a minus number smaller. +0.2 mm is a common fix when holes print too tight. A hole that follows a curve, like one cut with Sweep, works the same way, also when it meets a face at a slant: click its wall), Offset Body (grow or shrink a whole part by a set distance, e.g. 0.2 mm for a tighter or looser fit), Hole (simple, counterbore, countersink, nut trap; click several points; presets for
 heat-set inserts (M1.6–M5 and #2-56–1/4"-20), screw clearance (M1.6–M8 and #2–3/8"),
 socket-head counterbores, hex nut traps, holes for self-tapping screws (M1.6–M5) and magnet
 pockets, metric and inch, with a print tolerance), Push/Pull (drag a flat face out or in), Combine (join /

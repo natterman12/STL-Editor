@@ -9,6 +9,8 @@ pub const KOFI: &str = "https://ko-fi.com/natterman12";
 pub enum StartPick {
     Open,
     Box,
+    /// An empty workspace: the page goes away, ready for a sketch or any tool.
+    Blank,
     Recent(String),
     OpenUrl(String),
 }
@@ -38,10 +40,7 @@ pub fn show(ctx: &egui::Context, tk: &Tokens, workspace: Rect, recent: &[String]
                     bottom: 16,
                 })
                 .show(ui, |ui| {
-                    ui.set_width(
-                        (if recent.is_empty() { 340.0 } else { 420.0 } - 56.0f32)
-                            .min((workspace.width() - 32.0 - 56.0).max(200.0)),
-                    );
+                    ui.set_width((420.0 - 56.0f32).min((workspace.width() - 32.0 - 56.0).max(200.0)));
                     ui.vertical_centered(|ui| {
                         ui.label(
                             RichText::new("Open an STL to get started")
@@ -56,8 +55,8 @@ pub fn show(ctx: &egui::Context, tk: &Tokens, workspace: Rect, recent: &[String]
                         );
                         ui.add_space(14.0);
                         ui.horizontal(|ui| {
-                            // centred pair of buttons, 8px apart
-                            let w = 118.0 + 8.0 + 120.0;
+                            // three centred buttons, 8px apart
+                            let w = 118.0 + 8.0 + 120.0 + 8.0 + 92.0;
                             ui.add_space(((ui.available_width() - w) / 2.0).max(0.0));
                             ui.spacing_mut().item_spacing.x = 8.0;
                             if super::dialogs::button(ui, tk, "Open mesh…", true).clicked() {
@@ -65,6 +64,9 @@ pub fn show(ctx: &egui::Context, tk: &Tokens, workspace: Rect, recent: &[String]
                             }
                             if super::dialogs::button(ui, tk, "Start with a box", false).clicked() {
                                 pick = Some(StartPick::Box);
+                            }
+                            if super::dialogs::button(ui, tk, "Start blank", false).clicked() {
+                                pick = Some(StartPick::Blank);
                             }
                         });
                     });

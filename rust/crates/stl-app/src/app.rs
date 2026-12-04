@@ -163,6 +163,8 @@ pub struct StlApp {
     pub selected_step: Option<String>,
     /// The body selection that came with `selected_step`; once it changes, the step is let go.
     step_sel: Vec<String>,
+    /// "Start blank" was picked on the start page: it stays away while the project is empty.
+    start_blank: bool,
     /// Settings › Display › Tint cuts in previews (`cut_preview_tint`, on by default).
     pub cut_tint_on: bool,
     /// The origin planes' eye state before a plane field showed them (Task 9).
@@ -392,6 +394,7 @@ impl StlApp {
             handoff: Default::default(),
             selected_step: None,
             step_sel: Vec::new(),
+            start_blank: false,
             cut_tint_on: true,
             planes_before_tool: None,
         };
@@ -2281,13 +2284,18 @@ impl StlApp {
             self.handoff_frame();
             let empty =
                 self.timeline_view.items.is_empty() && self.shell.active_tool.is_none() && self.sketch.is_none();
-            if empty {
+            if !self.timeline_view.items.is_empty() {
+                // a project that is emptied again (New, or every step undone) shows the page again
+                self.start_blank = false;
+            }
+            if empty && !self.start_blank {
                 start_pick = start::show(&ctx, &tk, ws, &self.shell.recent);
             }
         });
         match start_pick {
             Some(StartPick::Open) => self.shell.file_requests.push(UiAction::Insert),
             Some(StartPick::Box) => self.push_ui_event(UiEvent::OpenTool("primitive_box".into())),
+            Some(StartPick::Blank) => self.start_blank = true,
             Some(StartPick::Recent(p)) => self.shell.file_requests.push(UiAction::OpenRecent(p)),
             Some(StartPick::OpenUrl(u)) => ctx.open_url(egui::OpenUrl::new_tab(u)),
             None => {}
@@ -2492,6 +2500,7 @@ impl StlApp {
             selection: &self.shell.selection,
             planes: &self.planes,
             sketches: &self.sketches,
+            steps: &self.timeline_view.items,
             selected_step: self.selected_step.as_deref(),
             params: &self.param_views,
             origin_visible: self.viewport.base_planes_visible(),

@@ -175,9 +175,9 @@ fn button<'a>(h: &'a Harness, label: &'a str) -> Option<egui_kittest::Node<'a>> 
         .find(|n| n.accesskit_node().role() == egui::accesskit::Role::Button && n.rect().min.y < 300.0)
 }
 
-/// The browser panel is on screen: its "Browser" title is painted.
+/// The browser panel is on screen: its "Model Tree" title is painted.
 fn browser_shown(h: &Harness) -> bool {
-    h.query_all_by_label("Browser").next().is_some()
+    h.query_all_by_label("Model Tree").next().is_some()
 }
 
 /// Step until `done` holds (the drawer slides for 0.18 s).

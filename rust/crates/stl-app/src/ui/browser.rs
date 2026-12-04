@@ -86,6 +86,9 @@ pub struct BrowserView<'a> {
     pub origin_visible: bool,
     pub planes: &'a [PlaneView],
     pub sketches: &'a [SketchView],
+    /// The project's steps. The ones that are not a sketch or a plane (those have their own
+    /// folders) are listed under Features.
+    pub steps: &'a [crate::engine_link::TimelineItem],
     /// The sketch or plane that is selected (the app's selected step), drawn as a selected row.
     pub selected_step: Option<&'a str>,
     /// Listed under the Parameters folder, always expanded (1.x `renderTree`).
@@ -369,6 +372,46 @@ fn step_row(
     row_pick(ui, row, &[eye])
 }
 
+/// A feature row (an extrude, a sweep, a hole...): its name, red when the step failed and grey
+/// when it is switched off or past the history marker. Returns the clicks on the row.
+fn feature_row(
+    ui: &mut Ui,
+    tokens: &Tokens,
+    width: f32,
+    selected: bool,
+    f: &crate::engine_link::TimelineItem,
+) -> RowPick {
+    let row = egui::Frame::new()
+        .fill(if selected { tokens.sel } else { Color32::TRANSPARENT })
+        .show(ui, |ui| {
+            ui.set_width(width);
+            ui.horizontal(|ui| {
+                ui.set_min_width(width);
+                ui.add_space(8.0 + 14.0 * 2.0);
+                let colour = if f.error.is_some() {
+                    tokens.danger
+                } else if f.suppressed || !f.active {
+                    tokens.muted
+                } else if selected {
+                    tokens.sel_text
+                } else {
+                    tokens.text
+                };
+                let r = ui.label(RichText::new(&f.label).color(colour));
+                if let Some(e) = f.error.as_deref().or(f.warning.as_deref()) {
+                    r.on_hover_text(e);
+                }
+                if f.suppressed {
+                    row_tag(ui, "off", tokens.muted, false);
+                }
+            })
+            .response
+            .rect
+        })
+        .inner;
+    row_pick(ui, row, &[])
+}
+
 /// Draw the browser panel; append commands and `UiEvent`s to the vectors.
 pub fn show(
     ui: &mut Ui,
@@ -383,7 +426,7 @@ pub fn show(
     let sketches = view.sketches;
     let params = view.params;
     ui.horizontal(|ui| {
-        ui.label(bold("Browser", tokens.strong, 12.0));
+        ui.label(bold("Model Tree", tokens.strong, 12.0));
         let n = view.bodies.len();
         let count = if n == 0 {
             String::new()
@@ -530,6 +573,31 @@ pub fn show(
                     events.push(UiEvent::EditFeature(s.id.clone()));
                 } else if pick.click {
                     events.push(UiEvent::SelectSketch(s.id.clone()));
+                }
+            }
+        }
+
+        let features: Vec<&crate::engine_link::TimelineItem> = view
+            .steps
+            .iter()
+            .filter(|f| f.kind != "sketch" && f.kind != "plane")
+            .collect();
+        if !features.is_empty() {
+            ui.horizontal(|ui| {
+                ui.add_space(8.0 + 14.0);
+                ui.label(bold("Features", tokens.label, 12.0));
+            });
+            for f in features {
+                // as a sketch row: a click selects the step, a double-click edits it, a right-click
+                // opens its menu
+                let selected = view.selected_step == Some(f.id.as_str());
+                let pick = feature_row(ui, tokens, row_w, selected, f);
+                if pick.secondary {
+                    events.push(UiEvent::StepMenu(f.id.clone(), pick.at.unwrap_or_default()));
+                } else if pick.double {
+                    events.push(UiEvent::EditFeature(f.id.clone()));
+                } else if pick.click {
+                    events.push(UiEvent::SelectFeature(f.id.clone()));
                 }
             }
         }

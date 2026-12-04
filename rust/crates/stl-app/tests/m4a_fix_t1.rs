@@ -289,6 +289,7 @@ fn params_listed_expanded() {
                 let ctx = ui.ctx().clone();
                 let view = BrowserView {
                     selected_step: None,
+                    steps: &[],
                     doc_name: "Doc",
                     bodies: &[],
                     selection: &[],

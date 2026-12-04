@@ -102,6 +102,7 @@ fn browser_harness(st: BrowserUi) -> Harness<'static, BrowserUi> {
                 let ctx = ui.ctx().clone();
                 let view = BrowserView {
                     selected_step: None,
+                    steps: &[],
                     doc_name: "Doc",
                     bodies: &st.bodies,
                     selection: &[],
@@ -503,4 +504,28 @@ fn delete_key_deletes_the_selected_history_step() {
         h.state().timeline_view.items.len() == n - 1
     });
     assert!(h.state().timeline_view.items.iter().all(|i| i.id != step.id));
+}
+
+/// Every feature is listed in the side panel too (Nathan 2026-12-04: "the sweep feature did not
+/// show up"): a click on its row selects the step, and a right-click opens its menu.
+#[test]
+fn features_are_listed_in_the_side_panel() {
+    let (mut h, _link) = app_harness_ex(Some(&project("basic.stlx")), egui::vec2(1280.0, 800.0));
+    assert!(h.query_by_label("Model Tree").is_some());
+    assert!(h.query_by_label("Features").is_some());
+    let step = h
+        .state()
+        .timeline_view
+        .items
+        .iter()
+        .rfind(|i| i.kind != "sketch" && i.kind != "plane")
+        .cloned()
+        .expect("a feature");
+    let at = sketch_row(&h, &step.label);
+    click(&mut h, at);
+    h.run_steps(2);
+    assert_eq!(h.state().selected_step.as_deref(), Some(step.id.as_str()));
+    right_click(&mut h, at);
+    h.run_steps(2);
+    assert_eq!(menu_rows(&h), ["Edit…", "Delete"]);
 }

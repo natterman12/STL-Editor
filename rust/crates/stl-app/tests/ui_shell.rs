@@ -964,3 +964,14 @@ fn help_shortcuts_and_about_use_the_1x_text() {
     assert!(h.query_by_label_contains("egui and eframe").is_some());
     assert!(h.query_by_label_contains("you can buy me a coffee on Ko-fi").is_some());
 }
+
+/// "Start blank" puts the start page away and leaves an empty workspace.
+#[test]
+fn start_blank_puts_the_start_page_away() {
+    let mut h = shell(1500.0, 700.0);
+    h.run_steps(4);
+    h.get_by_label("Start blank").click();
+    h.run_steps(4);
+    assert!(h.query_by_label("Open mesh…").is_none());
+    assert!(h.query_by_label("Start blank").is_none());
+}

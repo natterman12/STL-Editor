@@ -705,12 +705,30 @@ impl<'a> Fitter<'a> {
                 path.push(x);
             }
         }
+        // A wall that stops on a slanted face reaches further on one side than the other, and
+        // the steps read from that part-ring land past the face. The rim's middle is where the
+        // path ends: everything from the step nearest to it outwards goes, and the steps too
+        // close to it to give a direction.
+        let nearest = |path: &[V3], mid: V3, range: std::ops::Range<usize>| {
+            range
+                .min_by(|&a, &b| {
+                    len(sub(path[a], mid))
+                        .partial_cmp(&len(sub(path[b], mid)))
+                        .unwrap_or(std::cmp::Ordering::Equal)
+                })
+                .unwrap_or(0)
+        };
         if let Some(e) = first {
-            let keep = path.iter().position(|x| len(sub(*x, e.mid)) >= w).unwrap_or(path.len());
+            let k = nearest(&path, e.mid, 0..path.len().div_ceil(3));
+            let keep = (k..path.len())
+                .find(|&i| len(sub(path[i], e.mid)) >= w)
+                .unwrap_or(path.len());
             path.drain(..keep);
             path.insert(0, e.mid);
         }
         if let Some(e) = last {
+            let k = nearest(&path, e.mid, path.len() - path.len().div_ceil(3)..path.len());
+            path.truncate(k + 1);
             while path.len() > 1 && len(sub(path[path.len() - 1], e.mid)) < w {
                 path.pop();
             }

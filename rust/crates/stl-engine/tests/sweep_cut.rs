@@ -176,3 +176,68 @@ fn a_bent_hole_cannot_be_wider_than_its_bend() {
     let e = resized(json!({"mode":"resize","diameter":25.0})).0.unwrap_err();
     assert!(e.starts_with("This hole bends too tightly for that size."), "{e}");
 }
+
+/// Nathan's second project (2026-12-04, "the surface is not cut fully again"): an 8 mm hole from
+/// the top of a 20 x 80 x 20 box to its +X face, along an arc that meets the top 1.3 degrees off
+/// square and the side 17.6 degrees off square.
+fn tilted_doc() -> Document {
+    let mut d = Document::new(Registry::builtin());
+    d.add_feature("primitive", obj(json!({"shape":"box","length":20.0,"width":80.0,"height":20.0,"plane":"XY","offset":[0,0,0],"rotate":[0,0,0],"anchor":"base","operation":"new","targets":[],"body_name":"Box"})), None).unwrap();
+    d.add_feature("sketch", obj(json!({"plane":{"origin":[0.0,0.0,19.999999999999996],"normal":[0.0,0.0,1.0],"xdir":[1.0,0.0,0.0],"label":"Face of Box","body":"f1"},"entities":[{"type":"circle","id":"c","cx":0.0,"cy":0.0,"r":4.0}],"refs":[],"constraints":[]})), None).unwrap();
+    d.add_feature("sketch", obj(json!({"plane":"XZ","entities":[{"type":"arc","id":"a","cx":14.333333333333337,"cy":19.66666666666667,"r":14.337208778404383,"a0":178.66778014613038,"a1":-107.59242456218162}],"refs":[],"constraints":[]})), None).unwrap();
+    d.add_feature(
+        "sweep",
+        obj(json!({"profile":"f2","path":"f3","operation":"cut","targets":[]})),
+        None,
+    )
+    .unwrap();
+    d
+}
+
+#[test]
+fn a_sweep_cut_that_meets_a_face_at_a_slant_opens_it_fully() {
+    let d = tilted_doc();
+    let s = d.state.bodies["f1"].solid.as_ref().unwrap();
+    let (side, top) = faces(s);
+    // the opening in a face the hole meets at an angle is an ellipse: pi r^2 / cos(angle)
+    let open = |deg: f64| PI * 16.0 / deg.to_radians().cos();
+    assert!((top - (1600.0 - open(1.33))).abs() < 0.3, "the top has {top} mm2");
+    assert!(
+        (side - (1600.0 - open(17.58))).abs() < 0.4,
+        "the +X face has {side} mm2"
+    );
+}
+
+#[test]
+fn a_slanted_bent_hole_is_resized() {
+    let mut d = tilted_doc();
+    // on the wall, half way along: the path's middle is 14.337 from (14.333, 19.667) at 215.5 degrees
+    let (cx, cz, r) = (14.333333333333337_f64, 19.66666666666667_f64, 14.337208778404383_f64);
+    let a = 215.54_f64.to_radians();
+    let p = [cx + r * a.cos(), 4.0, cz + r * a.sin()];
+    let (st, res) = d.preview(
+        "resizehole",
+        obj(json!({"body":"f1","points":[p],"mode":"resize","diameter":10.0})),
+        None,
+    );
+    assert_eq!(res.error, None);
+    let info = &res.extra["info"];
+    assert!((info["diameter"].as_f64().unwrap() - 8.0).abs() < 0.02, "{info}");
+    let s = st.bodies["f1"].solid.as_ref().unwrap();
+    let (side, top) = faces(s);
+    let open = |deg: f64| PI * 25.0 / deg.to_radians().cos();
+    assert!((top - (1600.0 - open(1.33))).abs() < 0.5, "the top has {top} mm2");
+    assert!(
+        (side - (1600.0 - open(17.58))).abs() < 0.6,
+        "the +X face has {side} mm2"
+    ); // filled, both faces are whole again
+    let (st, res) = d.preview("resizehole", obj(json!({"body":"f1","points":[p],"mode":"fill"})), None);
+    assert_eq!(res.error, None);
+    let s = st.bodies["f1"].solid.as_ref().unwrap();
+    let (side, top) = faces(s);
+    assert!(
+        (side - 1600.0).abs() < 0.05 && (top - 1600.0).abs() < 0.05,
+        "{side} {top}"
+    );
+    assert!((s.volume() - 32000.0).abs() < 0.5, "{}", s.volume());
+}

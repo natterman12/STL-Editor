@@ -1119,7 +1119,7 @@ pub fn resizehole() -> ToolDef {
                 label: "Change",
                 kind: super::fields::opts(&[
                     ("resize", "New diameter"),
-                    ("clearance", "Tolerance"),
+                    ("clearance", "Tolerance +/-"),
                     ("fill", "Fill the hole"),
                 ]),
                 help: None,

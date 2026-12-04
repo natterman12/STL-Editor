@@ -184,28 +184,41 @@ fn f_sweep(
         // error away: a skin thinner than a hair is left over the opening. Where the space just
         // past an end is empty, the cut carries on OVERSHOOT further. An end inside the material
         // keeps its exact place.
+        //
+        // A path that meets the face at a slant ends in a slanted cut, which leaves a wedge of
+        // the part over one side of the opening: the cut carries on, in steps, until the space
+        // just past it is clear (at most twice the profile's reach, which covers a slant of 60
+        // degrees and more).
         let targets = strings(p.get("targets"));
-        let open = |at: Vec3, dir: Vec3, t: Vec3| {
-            let out = [
-                at[0] + dir[0] * OVERSHOOT,
-                at[1] + dir[1] * OVERSHOOT,
-                at[2] + dir[2] * OVERSHOOT,
-            ];
-            let pts = if dot(dir, t) > 0.0 { [at, out] } else { [out, at] };
-            tube(&lp, &pts, t, t, x_s, n_s)
-                .map(|slab| material_volume(&state.bodies, &slab, &targets) <= slab.volume() * 0.5)
-                .unwrap_or(false)
+        let reach = lp.iter().map(|q| q[0].hypot(q[1])).fold(0.0, f64::max);
+        // how much of the thin slice of the cut starting `from` past the end `at` is material
+        let filled = |at: Vec3, dir: Vec3, t: Vec3, from: f64| -> Option<f64> {
+            let p = |d: f64| [at[0] + dir[0] * d, at[1] + dir[1] * d, at[2] + dir[2] * d];
+            let (a, b) = (p(from), p(from + OVERSHOOT));
+            let pts = if dot(dir, t) > 0.0 { [a, b] } else { [b, a] };
+            let slab = tube(&lp, &pts, t, t, x_s, n_s).ok()?;
+            Some(material_volume(&state.bodies, &slab, &targets) / slab.volume())
+        };
+        let past = |at: Vec3, dir: Vec3, t: Vec3| -> f64 {
+            if filled(at, dir, t, 0.0).is_none_or(|f| f > 0.5) {
+                return 0.0; // the end is inside the material: it keeps its exact place
+            }
+            const STEPS: usize = 24;
+            for i in 1..=STEPS {
+                let from = 2.0 * reach * i as f64 / STEPS as f64;
+                if filled(at, dir, t, from).is_some_and(|f| f < 1e-6) {
+                    return from + OVERSHOOT;
+                }
+            }
+            OVERSHOOT
         };
         let last = p3[p3.len() - 1];
-        if open(p3[0], scale(t0, -1.0), t0) {
-            p3.insert(0, sub(p3[0], scale(t0, OVERSHOOT)));
+        let (d0, d1) = (past(p3[0], scale(t0, -1.0), t0), past(last, t1, t1));
+        if d0 > 0.0 {
+            p3.insert(0, sub(p3[0], scale(t0, d0)));
         }
-        if open(last, t1, t1) {
-            p3.push([
-                last[0] + t1[0] * OVERSHOOT,
-                last[1] + t1[1] * OVERSHOOT,
-                last[2] + t1[2] * OVERSHOOT,
-            ]);
+        if d1 > 0.0 {
+            p3.push([last[0] + t1[0] * d1, last[1] + t1[1] * d1, last[2] + t1[2] * d1]);
         }
     }
     let man = tube(&lp, &p3, t0, t1, x_s, n_s)?;
