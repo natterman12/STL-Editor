@@ -23,7 +23,7 @@ pub use params::{float, pick, strings, truthy};
 pub use place::{affine, mirror_matrix, pivot, place, rotation, transform_body};
 pub use profiles::{
     SketchRec, align, bbox, big_extent, ccw, cross2, dedupe, frame_matrix, make_cylinder, material_volume, mesh_solid,
-    overlaps, path_points, path_self_crosses, profile_loop, resample, rot_between, sketch,
+    overlaps, path_end_tangents, path_points, path_self_crosses, profile_loop, resample, rot_between, sketch,
 };
 pub use pushpull_tool::pushpull_tool;
 pub use tool::{ToolRecord, apply_tool, repeat_features};

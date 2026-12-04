@@ -3,7 +3,10 @@
 use serde_json::{Map, Value};
 use stl_kernel::{Vec3, cross, dot, triangulate};
 
-use super::common::{apply_tool, mesh_solid, path_points, path_self_crosses, profile_loop, rot_between, sketch};
+use super::common::{
+    apply_tool, material_volume, mesh_solid, path_end_tangents, path_points, path_self_crosses, profile_loop,
+    rot_between, sketch, strings,
+};
 use crate::{Ctx, FeatureError, FeatureResult, Registry, State};
 
 fn norm(v: Vec3) -> f64 {
@@ -24,34 +27,21 @@ fn reflect(v: Vec3, w: Vec3, c: f64) -> Vec3 {
     sub(v, scale(w, k))
 }
 
-fn f_sweep(
-    state: &mut State,
-    fid: &str,
-    p: &Map<String, Value>,
-    res: &mut FeatureResult,
-    _ctx: &Ctx<'_>,
-) -> Result<(), FeatureError> {
-    let psk = sketch(&state.sketches, p.get("profile").and_then(Value::as_str))?.clone();
-    let lp = profile_loop(&psk, 1)?;
+/// How far a cut that starts or ends on the part's surface reaches back out of it.
+const OVERSHOOT: f64 = 0.01;
+
+/// The profile `lp` (in the frame `x_s`, `y_s`, `n_s` of its sketch, already moved so the path
+/// start is its origin) carried along the points `p3`. `t0` and `t1` are the directions the
+/// path leaves its first point and arrives at its last: the two ends are square to them.
+fn tube(
+    lp: &[[f64; 2]],
+    p3: &[Vec3],
+    t0: Vec3,
+    t1: Vec3,
+    x_s: Vec3,
+    n_s: Vec3,
+) -> Result<stl_kernel::Solid, FeatureError> {
     let kn = lp.len();
-    let path_sk = sketch(&state.sketches, p.get("path").and_then(Value::as_str))?.clone();
-    let (po, px, py) = (path_sk.frame.o, path_sk.frame.x, path_sk.frame.y);
-    let p2 = path_points(&path_sk)?;
-    if path_self_crosses(&p2) {
-        return Err(FeatureError(
-            "The sweep path crosses itself. Move the path so it doesn't cross.".into(),
-        ));
-    }
-    let p3: Vec<Vec3> = p2
-        .iter()
-        .map(|q| {
-            let mut v = [0.0; 3];
-            for k in 0..3 {
-                v[k] = po[k] + q[0] * px[k] + q[1] * py[k];
-            }
-            v
-        })
-        .collect();
     let m = p3.len();
     let dirs: Vec<Vec3> = (0..m - 1)
         .map(|i| {
@@ -61,8 +51,8 @@ fn f_sweep(
         })
         .collect();
     let mut t = vec![[0.0; 3]; m];
-    t[0] = dirs[0];
-    t[m - 1] = dirs[m - 2];
+    t[0] = t0;
+    t[m - 1] = t1;
     for i in 1..m - 1 {
         let sm = [
             dirs[i - 1][0] + dirs[i][0],
@@ -77,12 +67,6 @@ fn f_sweep(
         };
     }
     // the profile starts at the path's first point, turned to face along the path
-    let (o_s, x_s, y_s, n_s) = (psk.frame.o, psk.frame.x, psk.frame.y, psk.frame.n);
-    // the path's first point lands on the profile point under it, so a profile drawn around the
-    // path start stays where it was drawn relative to the path
-    let d0 = sub(p3[0], o_s);
-    let shift = [dot(d0, x_s), dot(d0, y_s)];
-    let lp: Vec<[f64; 2]> = lp.iter().map(|q| [q[0] - shift[0], q[1] - shift[1]]).collect();
     let a = rot_between(n_s, t[0]);
     let mut r = vec![[0.0; 3]; m];
     r[0] = [dot(a[0], x_s), dot(a[1], x_s), dot(a[2], x_s)];
@@ -148,7 +132,7 @@ fn f_sweep(
     }
     for (i, keep) in [(0usize, false), (m - 1, true)] {
         let base = (i * kn) as u32;
-        for tr in triangulate(std::slice::from_ref(&lp)) {
+        for tr in triangulate(std::slice::from_ref(&lp.to_vec())) {
             let (a, b, c) = (tr[0], tr[1], tr[2]);
             tris.push(if keep {
                 [base + a, base + b, base + c]
@@ -157,8 +141,74 @@ fn f_sweep(
             });
         }
     }
-    let man = mesh_solid(&verts, &tris, "sweep")?;
+    mesh_solid(&verts, &tris, "sweep")
+}
+
+fn f_sweep(
+    state: &mut State,
+    fid: &str,
+    p: &Map<String, Value>,
+    res: &mut FeatureResult,
+    _ctx: &Ctx<'_>,
+) -> Result<(), FeatureError> {
+    let psk = sketch(&state.sketches, p.get("profile").and_then(Value::as_str))?.clone();
+    let lp = profile_loop(&psk, 1)?;
+    let path_sk = sketch(&state.sketches, p.get("path").and_then(Value::as_str))?.clone();
+    let (po, px, py) = (path_sk.frame.o, path_sk.frame.x, path_sk.frame.y);
+    let p2 = path_points(&path_sk)?;
+    if path_self_crosses(&p2) {
+        return Err(FeatureError(
+            "The sweep path crosses itself. Move the path so it doesn't cross.".into(),
+        ));
+    }
+    let lift = |q: [f64; 2], o: Vec3| {
+        let mut v = [0.0; 3];
+        for k in 0..3 {
+            v[k] = o[k] + q[0] * px[k] + q[1] * py[k];
+        }
+        v
+    };
+    let mut p3: Vec<Vec3> = p2.iter().map(|q| lift(*q, po)).collect();
+    // the ends are square to the path itself, not to the first and last straight piece of an arc
+    let (e0, e1) = path_end_tangents(&path_sk, &p2);
+    let (t0, t1) = (lift(e0, [0.0; 3]), lift(e1, [0.0; 3]));
+    let (o_s, x_s, y_s, n_s) = (psk.frame.o, psk.frame.x, psk.frame.y, psk.frame.n);
+    // the path's first point lands on the profile point under it, so a profile drawn around the
+    // path start stays where it was drawn relative to the path
+    let d0 = sub(p3[0], o_s);
+    let shift = [dot(d0, x_s), dot(d0, y_s)];
+    let lp: Vec<[f64; 2]> = lp.iter().map(|q| [q[0] - shift[0], q[1] - shift[1]]).collect();
     let operation = p.get("operation").and_then(Value::as_str).unwrap_or("new");
+    if operation == "cut" {
+        // A cut that starts or ends on a face stops exactly on it, and the face can sit a rounding
+        // error away: a skin thinner than a hair is left over the opening. Where the space just
+        // past an end is empty, the cut carries on OVERSHOOT further. An end inside the material
+        // keeps its exact place.
+        let targets = strings(p.get("targets"));
+        let open = |at: Vec3, dir: Vec3, t: Vec3| {
+            let out = [
+                at[0] + dir[0] * OVERSHOOT,
+                at[1] + dir[1] * OVERSHOOT,
+                at[2] + dir[2] * OVERSHOOT,
+            ];
+            let pts = if dot(dir, t) > 0.0 { [at, out] } else { [out, at] };
+            tube(&lp, &pts, t, t, x_s, n_s)
+                .map(|slab| material_volume(&state.bodies, &slab, &targets) <= slab.volume() * 0.5)
+                .unwrap_or(false)
+        };
+        let last = p3[p3.len() - 1];
+        if open(p3[0], scale(t0, -1.0), t0) {
+            p3.insert(0, sub(p3[0], scale(t0, OVERSHOOT)));
+        }
+        if open(last, t1, t1) {
+            p3.push([
+                last[0] + t1[0] * OVERSHOOT,
+                last[1] + t1[1] * OVERSHOOT,
+                last[2] + t1[2] * OVERSHOOT,
+            ]);
+        }
+    }
+    let man = tube(&lp, &p3, t0, t1, x_s, n_s)?;
     let name = p
         .get("body_name")
         .and_then(Value::as_str)

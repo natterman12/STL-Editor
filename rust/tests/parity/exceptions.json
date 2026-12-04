@@ -476,5 +476,51 @@
         }
       ]
     }
+  },
+  "sweep/sweep_arc_path": {
+    "reason": "Nathan 2026-12-04: a sweep's ends are square to the path. 1.x squares them to the first and last straight piece of an arc, half a step off the arc's direction, so each end is tilted and pokes 0.06 mm past where the path starts (and a sweep cut from a face left half its opening covered). 2.0 uses the arc's own tangent: the ends lie on x = 0 and y = 0.",
+    "expect": {
+      "bodies": [
+        {
+          "id": "f3",
+          "name": "Sweep",
+          "solid": true,
+          "stats": {
+            "area": 222.27977470000178,
+            "bbox_max": [
+              11.998026847839355,
+              11.998026847839355,
+              1.999013066291809
+            ],
+            "bbox_min": [
+              0.0,
+              0.0,
+              -1.999013066291809
+            ],
+            "triangles": 2492,
+            "vertices": 1248,
+            "volume": 196.79648503498547,
+            "watertight": true
+          }
+        }
+      ],
+      "results": [
+        {
+          "error": null,
+          "id": "f1",
+          "warning": null
+        },
+        {
+          "error": null,
+          "id": "f2",
+          "warning": null
+        },
+        {
+          "error": null,
+          "id": "f3",
+          "warning": null
+        }
+      ]
+    }
   }
 }

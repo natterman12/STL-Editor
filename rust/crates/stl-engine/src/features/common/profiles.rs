@@ -244,6 +244,47 @@ pub fn path_points(sk: &SketchRec) -> Result<Vec<P2>, FeatureError> {
     Ok(chain)
 }
 
+/// The direction the path leaves its first point and arrives at its last. An arc is drawn as
+/// short straight pieces, so its first piece points half a step off the arc's true direction;
+/// a profile squared to that piece would sit tilted on the face the path starts from. Where an
+/// end of the path is the end of an arc, this gives the arc's own tangent there.
+pub fn path_end_tangents(sk: &SketchRec, chain: &[P2]) -> (P2, P2) {
+    let unit = |v: P2| {
+        let l = (v[0] * v[0] + v[1] * v[1]).sqrt();
+        [v[0] / l, v[1] / l]
+    };
+    let n = chain.len();
+    let chord0 = unit([chain[1][0] - chain[0][0], chain[1][1] - chain[0][1]]);
+    let chord1 = unit([chain[n - 1][0] - chain[n - 2][0], chain[n - 1][1] - chain[n - 2][1]]);
+    let (mut t0, mut t1) = (chord0, chord1);
+    for e in &sk.entities {
+        let Entity::Arc(a) = e else { continue };
+        if e.construction() || a.r <= 0.0 {
+            continue;
+        }
+        for ang in [a.a0, a.a1] {
+            let (sn, cs) = ang.to_radians().sin_cos();
+            let end = [a.cx + a.r * cs, a.cy + a.r * sn];
+            // the tangent is square to the radius; of its two directions, the one along the path
+            let along = |chord: P2| {
+                let t = [-sn, cs];
+                if t[0] * chord[0] + t[1] * chord[1] < 0.0 {
+                    [sn, -cs]
+                } else {
+                    t
+                }
+            };
+            if dist(end, chain[0]) <= 1e-6 {
+                t0 = along(chord0);
+            }
+            if dist(end, chain[n - 1]) <= 1e-6 {
+                t1 = along(chord1);
+            }
+        }
+    }
+    (t0, t1)
+}
+
 /// 1.x `_cross2`: the z part of the cross product of two 2D vectors.
 pub fn cross2(u: P2, v: P2) -> f64 {
     u[0] * v[1] - u[1] * v[0]
