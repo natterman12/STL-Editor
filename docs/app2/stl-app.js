@@ -59,7 +59,7 @@ function __wbg_get_imports() {
             const ret = arg0.WorkerGlobalScope;
             return ret;
         },
-        __wbg___stlYield_64cfa6de629235ac: ((__inner) => new WebAssembly.Suspending(function(...args) {
+        __wbg___stlYield_2a44d7ad1517c22f: ((__inner) => new WebAssembly.Suspending(function(...args) {
             try { return __inner.apply(this, args); }
             catch (e) { return Promise.reject(e); }
         }))(function() {

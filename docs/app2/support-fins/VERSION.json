@@ -1,16 +1,16 @@
 {
  "name": "Support Fins",
- "tag": "v1.0.15",
- "version": "1.0.15",
- "commit": "48cf73b59c82c653e72ecac047c305eeb09b87c8",
+ "tag": "v1.0.20",
+ "version": "1.0.20",
+ "commit": "6c816d02b4984d25a5268260b21e14765c613c22",
  "source": "https://github.com/gittrahan/support-fins",
  "api": 1,
- "built": "2026-12-04T16:10:35Z",
+ "built": "2026-12-17T14:30:58Z",
  "sha256": {
-  "engine.esm.js": "aa635c4e8047ab506d0c72360ef43655b3ccb9b34b1ab694847f61d1ab5996f7",
-  "engine.iife.js": "660fc7654e8187943c4097082114ca03c49c1511cc2ce97f2bfaac662a9277db"
+  "engine.esm.js": "294f9fb75170adcef7f86f0ece882e527030947876b3950293a9df1fabcf7540",
+  "engine.iife.js": "49d35ed6553faee5e1af211c4c42603b3b6db2966833d5b2a046612590bfcfa2"
  },
- "options": 23,
+ "options": 24,
  "extras": [
   "drawWallThrough",
   "drawWallThroughB64",
