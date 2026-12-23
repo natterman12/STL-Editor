@@ -1,15 +1,15 @@
 // written by packaging/update_support_fins.py
 export default {
  "name": "Support Fins",
- "tag": "v1.0.20",
- "version": "1.0.20",
- "commit": "6c816d02b4984d25a5268260b21e14765c613c22",
+ "tag": "v1.0.21",
+ "version": "1.0.21",
+ "commit": "b5a09ccbf14b926a81c85dcf3283e1b5170f7ed1",
  "source": "https://github.com/gittrahan/support-fins",
  "api": 1,
- "built": "2026-12-17T14:30:58Z",
+ "built": "2026-12-23T15:00:55Z",
  "sha256": {
-  "engine.esm.js": "294f9fb75170adcef7f86f0ece882e527030947876b3950293a9df1fabcf7540",
-  "engine.iife.js": "49d35ed6553faee5e1af211c4c42603b3b6db2966833d5b2a046612590bfcfa2"
+  "engine.esm.js": "b2de3c967617c86b46214ca02a1c0ac4f95b3641fd4ee8f12e0084bb0fb94b5c",
+  "engine.iife.js": "18e6a88902d08cb4a78f1e8d0affb4afd467afad4d33014a3f4e79e9253d0e8d"
  },
  "options": 24,
  "extras": [
