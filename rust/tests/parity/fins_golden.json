@@ -3,15 +3,15 @@
   "model": "bridge_ring.stl",
   "options": {},
   "over": 2,
-  "pieces": 1,
-  "report": "1 wall, 0 tines",
+  "pieces": 5,
+  "report": "5 walls, 0 tines",
   "small": 0,
   "stats": {
    "anchorsSkipped": 0,
-   "braces": 1,
+   "braces": 5,
    "counterbores": 0,
    "counterboresModelled": 0,
-   "finTriangles": 612,
+   "finTriangles": 1060,
    "floating": 0,
    "floatingDrop": 0,
    "fullBare": 0,
@@ -30,7 +30,7 @@
    "tines": 0,
    "unserved": 0
   },
-  "triangles_sha256": "1059de229076d950fbb89ebd0f33cd738a3f52f64ca4cfd6f11eb7171cc303db"
+  "triangles_sha256": "e00b8a7d88606e9fc2c26caa85c79ef2480bc0211044908f133990ff85d86f22"
  },
  "bridge_ring_dense_tines": {
   "model": "bridge_ring.stl",
@@ -39,15 +39,15 @@
    "tineDir": "vertical"
   },
   "over": 2,
-  "pieces": 1,
-  "report": "1 wall, 15 pins",
+  "pieces": 5,
+  "report": "5 walls, 25 pins",
   "small": 0,
   "stats": {
    "anchorsSkipped": 0,
-   "braces": 1,
+   "braces": 5,
    "counterbores": 0,
    "counterboresModelled": 0,
-   "finTriangles": 1128,
+   "finTriangles": 1940,
    "floating": 0,
    "floatingDrop": 0,
    "fullBare": 0,
@@ -63,10 +63,10 @@
    "swaySkipped": 0,
    "swayTines": 0,
    "swayTriangles": 0,
-   "tines": 15,
+   "tines": 25,
    "unserved": 0
   },
-  "triangles_sha256": "54418001612d7a4883e4d147d5ec6faa55e05d83a83e948451018d21a018c211"
+  "triangles_sha256": "3c915d4fa6d76a4128f56f6cd7e4d9d21febd98d5a8b8d6df78d6dd925d14c7f"
  },
  "bridge_ring_full": {
   "model": "bridge_ring.stl",
@@ -211,15 +211,15 @@
   "model": "t_bracket.stl",
   "options": {},
   "over": 4,
-  "pieces": 8,
-  "report": "8 walls, 0 tines",
+  "pieces": 12,
+  "report": "12 walls, 0 tines",
   "small": 0,
   "stats": {
    "anchorsSkipped": 0,
-   "braces": 8,
+   "braces": 12,
    "counterbores": 0,
    "counterboresModelled": 0,
-   "finTriangles": 6496,
+   "finTriangles": 5184,
    "floating": 0,
    "floatingDrop": 0,
    "fullBare": 0,
@@ -238,7 +238,7 @@
    "tines": 0,
    "unserved": 0
   },
-  "triangles_sha256": "23a6ffb131e1e49a37a7b8c22535da92c6864a817e0a6340fee962ee24361d9b"
+  "triangles_sha256": "0b6b7694f81f775077c0fc16026bb1850f20482a6c7ddca23a43cdb1cf4cd75b"
  },
  "t_bracket_dense_tines": {
   "model": "t_bracket.stl",
@@ -247,15 +247,15 @@
    "tineDir": "vertical"
   },
   "over": 4,
-  "pieces": 8,
-  "report": "8 walls, 160 pins",
+  "pieces": 12,
+  "report": "12 walls, 120 pins",
   "small": 0,
   "stats": {
    "anchorsSkipped": 0,
-   "braces": 8,
+   "braces": 12,
    "counterbores": 0,
    "counterboresModelled": 0,
-   "finTriangles": 12128,
+   "finTriangles": 9408,
    "floating": 0,
    "floatingDrop": 0,
    "fullBare": 0,
@@ -271,10 +271,10 @@
    "swaySkipped": 0,
    "swayTines": 0,
    "swayTriangles": 0,
-   "tines": 160,
+   "tines": 120,
    "unserved": 0
   },
-  "triangles_sha256": "d457f55bfd55ba678d9a4508878824c186b4bf34ca084b66fc01d61dbc50d546"
+  "triangles_sha256": "d583d4f2ed57318edc0ff048da604850d53d6d6217334aaabf3c347328fa374e"
  },
  "t_bracket_full": {
   "model": "t_bracket.stl",
