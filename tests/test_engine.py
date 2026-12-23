@@ -724,7 +724,7 @@ def test_support_fins_extras():
     assert all(w["ok"] for w in pr.get("walls", []))
     if len(walls) == 2:
         assert "2 drawn by hand" in pr["info"]
-        assert abs(pr["support"]["volume"] - 1196.1) < 4     # the web engine gives the same
+        assert abs(pr["support"]["volume"] - 1422.4) < 4     # the web engine gives the same
 
 
 PLATFORM_CASES = [

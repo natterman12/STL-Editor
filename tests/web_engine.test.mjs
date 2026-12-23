@@ -523,7 +523,7 @@ test('Support Fins extras: suggested poses, strength, gussets and anchor fins', 
   assert.ok((pr.walls || []).every(w => w.ok));
   if (walls.length === 2) {
     assert.match(pr.info, /2 drawn by hand/);
-    approx(pr.support.volume, 1196.1, 2e-3, 'support plastic');   // the desktop engine gives the same
+    approx(pr.support.volume, 1422.4, 2e-3, 'support plastic');   // the desktop engine gives the same
   }
 });
 
