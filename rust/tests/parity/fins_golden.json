@@ -74,15 +74,15 @@
    "mode": "full"
   },
   "over": 2,
-  "pieces": 3,
-  "report": "3 walls, 0 tines",
+  "pieces": 5,
+  "report": "5 walls, 0 tines",
   "small": 0,
   "stats": {
    "anchorsSkipped": 0,
-   "braces": 3,
+   "braces": 5,
    "counterbores": 0,
    "counterboresModelled": 0,
-   "finTriangles": 636,
+   "finTriangles": 1060,
    "floating": 0,
    "floatingDrop": 0,
    "fullBare": 0,
@@ -101,7 +101,7 @@
    "tines": 0,
    "unserved": 0
   },
-  "triangles_sha256": "3642bdedc5ce7d46de47d90f615f32202847a5cf21bdb0afc0f30e9bd0d4ef7b"
+  "triangles_sha256": "e00b8a7d88606e9fc2c26caa85c79ef2480bc0211044908f133990ff85d86f22"
  },
  "lipped_shelf_default": {
   "model": "lipped_shelf.stl",
@@ -178,15 +178,15 @@
    "mode": "full"
   },
   "over": 4,
-  "pieces": 6,
-  "report": "6 walls, 0 tines",
+  "pieces": 8,
+  "report": "8 walls, 0 tines",
   "small": 0,
   "stats": {
    "anchorsSkipped": 0,
-   "braces": 6,
+   "braces": 8,
    "counterbores": 0,
    "counterboresModelled": 0,
-   "finTriangles": 7272,
+   "finTriangles": 7296,
    "floating": 0,
    "floatingDrop": 0,
    "fullBare": 0,
@@ -205,7 +205,7 @@
    "tines": 0,
    "unserved": 0
   },
-  "triangles_sha256": "a4055e6bf1b0dbd3dba6b971c4760df065b9262c1a4f25be2502cd35b02147d3"
+  "triangles_sha256": "43120abb9955837722c51bd9d19682e58e4f7595061a187edc3cc76245732142"
  },
  "t_bracket_default": {
   "model": "t_bracket.stl",
@@ -282,15 +282,15 @@
    "mode": "full"
   },
   "over": 4,
-  "pieces": 14,
-  "report": "14 walls, 0 tines",
+  "pieces": 12,
+  "report": "12 walls, 0 tines",
   "small": 0,
   "stats": {
    "anchorsSkipped": 0,
-   "braces": 14,
+   "braces": 12,
    "counterbores": 0,
    "counterboresModelled": 0,
-   "finTriangles": 5888,
+   "finTriangles": 5184,
    "floating": 0,
    "floatingDrop": 0,
    "fullBare": 0,
@@ -309,6 +309,6 @@
    "tines": 0,
    "unserved": 0
   },
-  "triangles_sha256": "20ab973120699fb54913fd56baf77a31749e970ad9edc8a3d4d4abdc2caf059d"
+  "triangles_sha256": "0b6b7694f81f775077c0fc16026bb1850f20482a6c7ddca23a43cdb1cf4cd75b"
  }
 }
