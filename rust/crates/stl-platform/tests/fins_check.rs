@@ -73,7 +73,8 @@ fn check_names_a_tilt_and_checks_the_supports() {
     println!("{r}");
     assert_eq!(r["status"], "complete");
     assert_eq!(r["unserved"], 0);
-    assert_eq!(r["floating"], 1, "the bar on top starts in mid-air");
+    // the bar is its own box resting on the post: since Support Fins 1.0.25 a joined piece is not loose
+    assert_eq!(r["floating"], 0, "the bar on top rests on the post");
     assert_eq!(r["tilt"], Value::Null);
     for f in r["findings"].as_array().unwrap() {
         assert_eq!(f["box"].as_array().map(Vec::len), Some(6));
