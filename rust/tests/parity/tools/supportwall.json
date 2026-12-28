@@ -136,7 +136,7 @@
       "label": "Layer height",
       "kind": "number",
       "unit": "mm",
-      "help": "Set this to the layer height you slice at. The grip tines are one layer tall so they snap off clean; if this doesn't match your slicer, the tines tear and leave marks. Default 0.2mm.",
+      "help": "Set this to the layer height you slice at. The grip tines are one layer tall and Support gap is counted in layers; if this doesn't match your slicer, tines tear and supports can weld on. Default 0.2mm.",
       "hasShow": true
     },
     {
@@ -150,7 +150,7 @@
       "label": "Support gap",
       "kind": "number",
       "unit": "mm",
-      "help": "Clearance between a support top and the part. Bigger = cleaner surface / easier removal; too big stops holding the overhang. Default 0.2mm.",
+      "help": "Clearance between a support top and the part. Bigger = cleaner surface / easier removal; too big stops holding the overhang. Built as the nearest whole layers of your layer height, the only gaps a slicer can leave. Default 0.2mm.",
       "hasShow": true
     },
     {

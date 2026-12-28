@@ -79,7 +79,7 @@
       "key": "sf:mode",
       "label": "Placement mode",
       "kind": "select",
-      "help": "Auto: long fins down each overhang about 9 mm apart (Wide-face coverage sets the spacing), arcs along rings and spokes under domes, with wedges and short walls where those can't reach. Full coverage: a wall under each overhang region, then walls under every overhang still bare -- more walls and plastic, every reachable overhang held.",
+      "help": "Auto: long fins down each overhang about 9 mm apart (Wide-face coverage sets the spacing), arcs along rings and spokes under domes, with wedges and short walls where those can't reach. Full coverage: Auto's fins, a fin under each free edge they leave hanging, then walls under every overhang still bare -- more walls and plastic, every reachable overhang held.",
       "options": [
         [
           "auto",
@@ -210,7 +210,7 @@
       "label": "Layer height",
       "kind": "number",
       "unit": "mm",
-      "help": "Set this to the layer height you slice at. The grip tines are one layer tall so they snap off clean; if this doesn't match your slicer, the tines tear and leave marks. Default 0.2mm.",
+      "help": "Set this to the layer height you slice at. The grip tines are one layer tall and Support gap is counted in layers; if this doesn't match your slicer, tines tear and supports can weld on. Default 0.2mm.",
       "hasShow": true
     },
     {
@@ -224,7 +224,7 @@
       "label": "Support gap",
       "kind": "number",
       "unit": "mm",
-      "help": "Clearance between a support top and the part. Bigger = cleaner surface / easier removal; too big stops holding the overhang. Default 0.2mm.",
+      "help": "Clearance between a support top and the part. Bigger = cleaner surface / easier removal; too big stops holding the overhang. Built as the nearest whole layers of your layer height, the only gaps a slicer can leave. Default 0.2mm.",
       "hasShow": true
     },
     {
@@ -232,7 +232,7 @@
       "label": "Side clearance",
       "kind": "number",
       "unit": "mm",
-      "help": "Clearance beside a support wall's wide faces. Its narrow ends are trimmed automatically. Minimum 0.2 mm: a closer wall would fuse to the part. Default 0.35 mm.",
+      "help": "The closest a support wall's wide faces may stand to the part. A wall already farther away doesn't move. Its narrow ends are trimmed automatically. Minimum 0.2 mm: a closer wall would fuse to the part. Default 0.35 mm.",
       "hasShow": true
     },
     {
@@ -370,7 +370,7 @@
       "key": "sf:separateWalls",
       "label": "Separate walls",
       "kind": "select",
-      "help": "Keep Full coverage fill walls from crossing other walls or sharing their bases: a resin print cures joined walls into one block that won't break away. Auto turns it on for Vertical (resin) tines and off for Horizontal (FDM), as the site does. Can leave more overhang unsupported; thin ties between tall walls stay, since they snap.",
+      "help": "Keep Full coverage fill walls from crossing other walls or sharing their bases: a resin print cures joined walls into one block that won't break away. Auto turns it on for Vertical (resin) tines and off for Horizontal (FDM), as the site does. Can leave more overhang unsupported; thin ties between tall walls stay, since they snap. Full coverage then stands walls under each overhang region instead of its long fins.",
       "options": [
         [
           "auto",
@@ -391,7 +391,7 @@
       "key": "sf:longWalls",
       "label": "Long walls",
       "kind": "bool",
-      "help": "Full coverage lays rows of long walls along the part's length first, the way you'd draw them by hand, then fills what they miss. Holds more of the overhang and uses more plastic. Untick for short walls under each overhang patch.",
+      "help": "Full coverage fills what its fins leave bare with rows of long walls along the part's length, the way you'd draw them by hand, then short walls where the rows miss. Holds more of the overhang and uses more plastic. Untick to fill with short walls under each overhang patch only.",
       "hasShow": true
     },
     {
