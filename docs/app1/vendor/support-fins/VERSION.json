@@ -1,14 +1,14 @@
 {
  "name": "Support Fins",
- "tag": "v1.0.31",
- "version": "1.0.31",
- "commit": "d879acc88413d6bcad5e017abc3c51a00fb3f6aa",
+ "tag": "v1.0.32",
+ "version": "1.0.32",
+ "commit": "c9e38e6308fb151fde5a1ad25c4b9d0502c7e48e",
  "source": "https://github.com/gittrahan/support-fins",
  "api": 1,
- "built": "2026-12-30T15:22:11Z",
+ "built": "2027-01-01T15:56:55Z",
  "sha256": {
-  "engine.esm.js": "4fc51b55d69ec639c5e734da686fb25d1ce893144c3daf9b712178e12009c71b",
-  "engine.iife.js": "33f42e5bb481616ace563dfdf05725c39e4f6d5856eca0a700ac85cd522f335d"
+  "engine.esm.js": "b18d544da4f33e93093fa83bea26a81294f4629fd59b8c7e3ddee329b99d2fb4",
+  "engine.iife.js": "6c9837a68f5df098d249b53117fa57b591f7d1629c207fb2478d37d131eda27e"
  },
  "options": 24,
  "extras": [
